@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0b2545">
 
     <title>@yield('title', 'Absensi Kampus')</title>
 
@@ -23,40 +24,70 @@
     </script>
 
     <style>
+        /* ================================================================
+           TOKEN
+           Nama variabel lama dipertahankan agar view anak tetap jalan.
+           Variabel baru: --primary (isi tombol), --link (teks biru),
+           --focus, --field-border, dan --st-* (status absensi).
+           ================================================================ */
         :root {
+            color-scheme: light;
             --navy: #0b2545;
             --navy-2: #13315c;
-            --blue: #3b63f0;
-            --blue-600: #2c4fd6;
-            --blue-soft: rgba(59, 99, 240, 0.10);
+            --blue: #2c4fd6;
+            --blue-600: #2342b8;
+            --blue-soft: rgba(44, 79, 214, 0.10);
+            --primary: #2c4fd6;
+            --primary-700: #2342b8;
+            --link: #2c4fd6;
             --mint: #14c9a7;
             --bg: #f3f5fa;
             --surface: #ffffff;
             --surface-2: #f8f9fd;
             --text: #14213d;
-            --muted: #66718c;
-            --line: #e4e8f1;
-            --topbar-bg: rgba(255, 255, 255, 0.78);
-            --sidebar-w: 272px;
-            --radius-lg: 20px;
-            --radius-md: 14px;
-            --shadow-sm: 0 1px 2px rgba(20, 33, 61, 0.04), 0 4px 14px rgba(20, 33, 61, 0.04);
-            --shadow-md: 0 12px 32px rgba(20, 33, 61, 0.10);
+            --muted: #586380;
+            --line: #e0e5ef;
+            --field-border: #7d8aa5;
+            --focus: #2c4fd6;
+            --topbar-bg: #ffffff;
+            --sidebar-w: 264px;
+            --radius-lg: 16px;
+            --radius-md: 12px;
+            --radius-sm: 8px;
+            --shadow-sm: 0 1px 2px rgba(20, 33, 61, 0.05);
+            --shadow-md: 0 12px 28px rgba(20, 33, 61, 0.14);
+
+            --st-hadir: #047857;
+            --st-izin: #1d4ed8;
+            --st-sakit: #fbbf24;
+            --st-sakit-fg: #1c1400;
+            --st-alpha: #be123c;
+            --st-kosong-bg: #eef1f6;
+            --st-kosong-fg: #475569;
+            --st-kosong-ring: #64748b;
         }
 
         [data-theme="dark"] {
+            color-scheme: dark;
             --bg: #0a0f1d;
             --surface: #121a2e;
             --surface-2: #17213a;
             --text: #eef2f9;
             --muted: #9aa8c2;
             --line: #223050;
+            --field-border: #667799;
             --blue: #5b82ff;
             --blue-600: #4a70f0;
             --blue-soft: rgba(91, 130, 255, 0.18);
-            --topbar-bg: rgba(18, 26, 46, 0.80);
-            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.30), 0 4px 14px rgba(0, 0, 0, 0.20);
-            --shadow-md: 0 16px 36px rgba(0, 0, 0, 0.45);
+            --primary: #3b63f0;
+            --primary-700: #2c4fd6;
+            --link: #8fa8ff;
+            --focus: #8fa8ff;
+            --topbar-bg: #121a2e;
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.30);
+            --shadow-md: 0 16px 36px rgba(0, 0, 0, 0.50);
+            --st-kosong-bg: #1e293b;
+            --st-kosong-fg: #cbd5e1;
         }
 
         * { -webkit-tap-highlight-color: transparent; }
@@ -67,33 +98,52 @@
             color: var(--text);
             overflow-x: hidden;
             -webkit-font-smoothing: antialiased;
-            transition: background-color .2s ease, color .2s ease;
         }
+
+        body.no-scroll { overflow: hidden; }
 
         h1, h2, h3, h4, h5, h6, .display-font {
             font-family: 'Bricolage Grotesque', sans-serif;
             letter-spacing: -0.02em;
         }
 
-        a:focus-visible, button:focus-visible {
-            outline: 3px solid var(--mint);
-            outline-offset: 2px;
-        }
-
         ::selection { background: var(--blue-soft); }
 
+        /* Fokus terlihat di kedua tema (rasio 3:1 atau lebih terhadap latar) */
+        :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+        .sidebar :focus-visible { outline-color: #fff; }
+
+        /* Kursor: semua kontrol aktif terasa bisa diklik, yang nonaktif tidak */
+        a[href], button:not(:disabled), summary, select, label[for],
+        [role="button"], [role="tab"], input[type="checkbox"], input[type="radio"],
+        input[type="submit"], input[type="button"] { cursor: pointer; }
+        :disabled, [aria-disabled="true"] { cursor: not-allowed; }
+
+        .skip-link {
+            position: fixed;
+            left: 12px;
+            top: -64px;
+            z-index: 2000;
+            background: var(--text);
+            color: var(--surface);
+            padding: 10px 16px;
+            border-radius: var(--radius-sm);
+            font-weight: 600;
+            text-decoration: none;
+        }
+        .skip-link:focus { top: 12px; color: var(--surface); }
+
+        /* Batas kolom form harus terlihat jelas (kontras 3:1) */
+        .form-control, .form-select, .form-check-input:not(:checked) { border-color: var(--field-border); }
+
         /* ================================================================
-           PENYESUAIAN MODE GELAP
+           PENYESUAIAN MODE GELAP (untuk view anak yang memakai warna Bootstrap / inline)
            ================================================================ */
         [data-theme="dark"] .text-dark,
-        [data-theme="dark"] .text-body {
-            color: var(--text) !important;
-        }
+        [data-theme="dark"] .text-body { color: var(--text) !important; }
 
         [data-theme="dark"] .text-muted,
-        [data-theme="dark"] .text-secondary {
-            color: var(--muted) !important;
-        }
+        [data-theme="dark"] .text-secondary { color: var(--muted) !important; }
 
         [data-theme="dark"] .bg-light,
         [data-theme="dark"] .bg-white {
@@ -115,9 +165,7 @@
         [data-theme="dark"] main.page [style*="color: #14213d"],
         [data-theme="dark"] main.page [style*="color:#14213d"],
         [data-theme="dark"] main.page [style*="color: #000"],
-        [data-theme="dark"] main.page [style*="color:#000"] {
-            color: var(--text) !important;
-        }
+        [data-theme="dark"] main.page [style*="color:#000"] { color: var(--text) !important; }
 
         [data-theme="dark"] .table {
             color: var(--text);
@@ -138,10 +186,9 @@
         [data-theme="dark"] .form-select {
             background-color: #0e1528;
             color: var(--text);
-            border-color: var(--line);
         }
 
-        [data-theme="dark"] .form-control::placeholder { color: #6b7a99; }
+        [data-theme="dark"] .form-control::placeholder { color: #8493b3; }
 
         [data-theme="dark"] .form-control:focus,
         [data-theme="dark"] .form-select:focus {
@@ -151,57 +198,40 @@
             box-shadow: 0 0 0 .2rem var(--blue-soft);
         }
 
-        [data-theme="dark"] .user-trigger:hover,
-        [data-theme="dark"] .user-trigger[aria-expanded="true"] {
-            background: var(--surface-2);
-            border-color: #33456b;
-        }
-
         [data-theme="dark"] .dropdown-menu-modern {
             background-color: var(--surface);
             border-color: var(--line);
-            box-shadow: var(--shadow-md);
         }
-
         [data-theme="dark"] .dropdown-menu-modern .dropdown-item { color: var(--text); }
-        [data-theme="dark"] .dropdown-menu-modern .dropdown-item.text-danger { color: #ff6b7a !important; }
+        [data-theme="dark"] .dropdown-menu-modern .dropdown-item.text-danger { color: #ff8a96 !important; }
         [data-theme="dark"] .dropdown-menu-modern .dropdown-item:hover { background: var(--surface-2); }
-
-        [data-theme="dark"] .btn-ghost:hover {
-            background: var(--surface-2);
-            border-color: #35476e;
-            color: var(--text);
-        }
-
         [data-theme="dark"] .avatar-img { border-color: var(--surface); }
 
-        /* SweetAlert2 Penyesuaian Mode Gelap */
+        /* SweetAlert2 mode gelap */
         [data-theme="dark"] .swal2-popup {
             background-color: var(--surface) !important;
             color: var(--text) !important;
             border: 1px solid var(--line);
         }
         [data-theme="dark"] .swal2-title,
-        [data-theme="dark"] .swal2-html-container {
-            color: var(--text) !important;
-        }
+        [data-theme="dark"] .swal2-html-container { color: var(--text) !important; }
 
         /* ================================================================
            SIDEBAR
+           Datar (tanpa gradien/blur): penanda menu aktif memakai bentuk
+           (bilah mint) dan bobot huruf, bukan hanya warna.
            ================================================================ */
         .sidebar {
             position: fixed;
             inset: 0 auto 0 0;
             width: var(--sidebar-w);
-            background:
-                radial-gradient(120% 60% at 0% 0%, rgba(59, 99, 240, 0.22) 0%, transparent 60%),
-                linear-gradient(180deg, #0b2545 0%, #071a31 100%);
-            color: #c9d4ea;
-            padding: 22px 14px 16px;
+            background: var(--navy);
+            color: #c3cfe6;
+            padding: 20px 12px 12px;
             display: flex;
             flex-direction: column;
             z-index: 1045;
-            border-right: 1px solid rgba(255, 255, 255, 0.04);
+            border-right: 1px solid rgba(255, 255, 255, 0.06);
         }
 
         .sidebar .brand {
@@ -212,101 +242,69 @@
             text-decoration: none;
             font-family: 'Bricolage Grotesque', sans-serif;
             font-weight: 700;
-            font-size: 1.22rem;
-            padding: 4px 10px 20px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-            margin-bottom: 12px;
+            font-size: 1.2rem;
+            padding: 4px 10px 18px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            margin-bottom: 10px;
         }
+        .sidebar .brand:hover { color: #fff; }
 
         .brand-mark {
             width: 40px;
             height: 40px;
-            border-radius: 12px;
-            background: linear-gradient(135deg, var(--mint) 0%, #0ea58a 100%);
+            border-radius: 10px;
+            background: var(--mint);
             display: grid;
             place-items: center;
             color: #06302a;
-            box-shadow: 0 8px 20px rgba(20, 201, 167, 0.30);
             flex-shrink: 0;
         }
 
-        .sidebar-nav-scroll {
-            flex: 1;
-            overflow-y: auto;
-            padding-right: 2px;
-        }
-
+        .sidebar-nav-scroll { flex: 1; overflow-y: auto; padding-right: 2px; }
         .sidebar-nav-scroll::-webkit-scrollbar { width: 4px; }
-        .sidebar-nav-scroll::-webkit-scrollbar-thumb {
-            background: rgba(255, 255, 255, 0.15);
-            border-radius: 99px;
-        }
+        .sidebar-nav-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); border-radius: 99px; }
 
         .sidebar .nav-link {
             position: relative;
             display: flex;
             align-items: center;
             gap: 12px;
-            color: #b9c6e2;
-            padding: 10px 14px;
-            border-radius: 12px;
+            min-height: 44px;
+            color: #c3cfe6;
+            padding: 10px 12px;
+            border-radius: 10px;
             font-weight: 500;
             font-size: 0.93rem;
-            margin-bottom: 3px;
-            transition: background .18s ease, color .18s ease, transform .18s ease;
+            margin-bottom: 2px;
+            transition: background-color .15s ease, color .15s ease;
         }
+        .sidebar .nav-link:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+        .sidebar .nav-link:active { background: rgba(255, 255, 255, 0.14); }
 
-        .sidebar .nav-link i,
-        .sidebar .nav-link .ico { opacity: .85; }
-
-        .sidebar .nav-link:hover {
-            background: rgba(255, 255, 255, 0.07);
+        .sidebar .nav-link.active,
+        .sidebar .nav-link[aria-current="page"] {
+            background: var(--primary);
             color: #fff;
-            transform: translateX(2px);
+            font-weight: 700;
         }
-
-        .sidebar .nav-link.active {
-            background: linear-gradient(135deg, var(--blue) 0%, var(--blue-600) 100%);
-            color: #fff;
-            font-weight: 600;
-            box-shadow: 0 8px 20px rgba(59, 99, 240, 0.38);
+        .sidebar .nav-link.active::before,
+        .sidebar .nav-link[aria-current="page"]::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 10px;
+            bottom: 10px;
+            width: 4px;
+            border-radius: 0 4px 4px 0;
+            background: var(--mint);
         }
-
-        .sidebar .nav-link.active i,
-        .sidebar .nav-link.active .ico { opacity: 1; }
 
         .sidebar .nav-label {
-            font-size: .72rem;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            font-weight: 700;
-            color: #7f92b9;
-            padding: 16px 14px 6px;
-        }
-
-        .sidebar-footer {
-            margin-top: 12px;
-            padding: 12px;
-            border-radius: 16px;
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.07);
-            backdrop-filter: blur(6px);
-        }
-
-        .sidebar-profile-link {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            text-decoration: none;
-            color: #fff;
-            padding: 6px;
-            border-radius: 11px;
-            transition: background .15s;
-        }
-
-        .sidebar-profile-link:hover {
-            background: rgba(255, 255, 255, 0.08);
-            color: #fff;
+            font-size: .78rem;
+            font-weight: 600;
+            letter-spacing: .01em;
+            color: #a0b1d3;
+            padding: 16px 12px 6px;
         }
 
         .ico {
@@ -320,12 +318,56 @@
             stroke-linejoin: round;
         }
 
+        .sidebar-footer {
+            margin-top: 12px;
+            padding: 10px;
+            border-radius: var(--radius-md);
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .sidebar-profile-link {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-height: 48px;
+            text-decoration: none;
+            color: #fff;
+            padding: 6px;
+            border-radius: 10px;
+            transition: background-color .15s ease;
+        }
+        .sidebar-profile-link:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+        .sidebar-profile-link:active { background: rgba(255, 255, 255, 0.14); }
+
+        .sidebar-role { font-size: .75rem; color: #a0b1d3; }
+        .sidebar-role u { color: #fff; }
+
+        .btn-logout {
+            width: 100%;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: transparent;
+            color: #ff9aa5;
+            border: 1px solid rgba(255, 154, 165, 0.45);
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: .9rem;
+            transition: background-color .15s ease, color .15s ease;
+        }
+        .btn-logout:hover { background: rgba(255, 154, 165, 0.14); color: #ffc2c9; }
+        .btn-logout:active { background: rgba(255, 154, 165, 0.24); }
+
         /* ================================================================
-           AREA KONTEN & TOPBAR
+           KONTEN & TOPBAR (solid, tanpa blur)
            ================================================================ */
         .content-wrap {
             margin-left: var(--sidebar-w);
             min-height: 100vh;
+            min-width: 0;
             display: flex;
             flex-direction: column;
         }
@@ -335,124 +377,97 @@
             align-items: center;
             justify-content: space-between;
             gap: 12px;
-            padding: 12px 36px;
+            padding: 10px 32px;
+            min-height: 64px;
             background: var(--topbar-bg);
-            backdrop-filter: saturate(160%) blur(14px);
-            -webkit-backdrop-filter: saturate(160%) blur(14px);
             position: sticky;
             top: 0;
             z-index: 1020;
             border-bottom: 1px solid var(--line);
-            transition: background-color .2s ease, border-color .2s ease;
+        }
+
+        .topbar-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            margin: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
         .clock-pill {
             display: inline-flex;
             align-items: center;
             gap: 10px;
-            background: var(--surface);
+            background: var(--surface-2);
             border: 1px solid var(--line);
-            border-radius: 99px;
-            padding: 6px 16px 6px 12px;
-            box-shadow: var(--shadow-sm);
+            border-radius: 10px;
+            padding: 6px 12px;
             white-space: nowrap;
         }
-
-        .clock-dot {
-            position: relative;
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: var(--mint);
-            flex-shrink: 0;
-        }
-
-        .clock-dot::after {
-            content: "";
-            position: absolute;
-            inset: -4px;
-            border-radius: 50%;
-            border: 2px solid var(--mint);
-            opacity: 0;
-            animation: clockPulse 2s ease-out infinite;
-        }
-
-        @keyframes clockPulse {
-            0%   { transform: scale(.5); opacity: .7; }
-            100% { transform: scale(1.4); opacity: 0; }
-        }
-
         .clock-date {
             color: var(--muted);
             font-size: .8rem;
             font-weight: 500;
             padding-right: 10px;
-            margin-right: 2px;
             border-right: 1px solid var(--line);
         }
-
         .clock-time {
             font-family: 'Bricolage Grotesque', sans-serif;
             font-weight: 700;
             font-size: 1.02rem;
-            letter-spacing: .01em;
             color: var(--text);
             font-variant-numeric: tabular-nums;
         }
-
         .clock-zone {
-            font-size: .7rem;
+            font-size: .72rem;
             font-weight: 700;
-            color: var(--blue);
+            color: var(--link);
             background: var(--blue-soft);
             padding: 2px 7px;
-            border-radius: 99px;
-            letter-spacing: .04em;
+            border-radius: 6px;
         }
 
-        .notif-bell-btn {
-            width: 40px;
-            height: 40px;
+        .icon-btn, .notif-bell-btn {
+            width: 44px;
+            height: 44px;
             display: grid;
             place-items: center;
-            border-radius: 50%;
+            border-radius: 10px;
             background: var(--surface);
             border: 1px solid var(--line);
             color: var(--text);
-            transition: all .18s ease;
-            cursor: pointer;
+            text-decoration: none;
+            transition: background-color .15s ease, border-color .15s ease, color .15s ease;
         }
-
-        .notif-bell-btn:hover, .notif-bell-btn.active {
+        .icon-btn:hover, .notif-bell-btn:hover,
+        .notif-bell-btn.active {
             background: var(--blue-soft);
-            border-color: var(--blue);
-            color: var(--blue);
+            border-color: var(--link);
+            color: var(--link);
         }
+        .icon-btn:active, .notif-bell-btn:active { background: var(--blue-soft); }
 
         .user-trigger {
             display: inline-flex;
             align-items: center;
             gap: 10px;
+            min-height: 44px;
             background: var(--surface);
             border: 1px solid var(--line);
             color: var(--text);
-            border-radius: 99px;
-            padding: 5px 14px 5px 6px;
-            transition: all .18s ease;
-            cursor: pointer;
+            border-radius: 12px;
+            padding: 3px 10px 3px 3px;
+            transition: background-color .15s ease, border-color .15s ease;
         }
-
-        .user-trigger:hover, .user-trigger[aria-expanded="true"] {
-            border-color: #cbd5e1;
-            background: var(--surface-2);
-            box-shadow: var(--shadow-sm);
-        }
+        .user-trigger:hover,
+        .user-trigger[aria-expanded="true"] { background: var(--surface-2); border-color: var(--field-border); }
 
         .avatar {
             width: 38px;
             height: 38px;
             border-radius: 50%;
-            background: linear-gradient(135deg, var(--blue) 0%, var(--navy) 100%);
+            background: var(--primary);
             color: #fff;
             display: grid;
             place-items: center;
@@ -460,6 +475,7 @@
             font-size: 0.95rem;
             flex-shrink: 0;
         }
+        .avatar-sm { width: 36px; height: 36px; font-size: .85rem; }
 
         .avatar-img {
             width: 38px;
@@ -467,40 +483,38 @@
             border-radius: 50%;
             object-fit: cover;
             border: 2px solid #fff;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
             flex-shrink: 0;
         }
+        .avatar-img.avatar-sm { width: 36px; height: 36px; }
 
         .dropdown-menu-modern {
             min-width: 250px;
             border: 1px solid var(--line);
-            border-radius: 18px;
+            border-radius: var(--radius-md);
             padding: 8px;
             box-shadow: var(--shadow-md);
-            animation: menuIn .16s ease;
         }
-
-        @keyframes menuIn {
-            from { opacity: 0; transform: translateY(-4px); }
-            to   { opacity: 1; transform: none; }
-        }
-
         .dropdown-menu-modern .dropdown-item {
-            border-radius: 11px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 44px;
+            border-radius: 8px;
             padding: 9px 12px;
             font-size: 0.9rem;
             font-weight: 500;
-            transition: background .15s;
         }
-
         .dropdown-menu-modern .dropdown-item:hover { background: var(--bg); }
+        .dropdown-menu-modern .dropdown-item:focus-visible { outline-offset: -2px; }
 
         main.page {
-            padding: 28px 36px 56px;
+            padding: 28px 32px 56px;
             flex: 1;
             width: 100%;
+            min-width: 0;
             max-width: 1560px;
         }
+        main.page:focus { outline: none; }
 
         /* ================================================================
            KOMPONEN UMUM
@@ -509,51 +523,40 @@
             background: var(--surface);
             border: 1px solid var(--line);
             border-radius: var(--radius-lg);
-            box-shadow: var(--shadow-sm);
-            transition: background-color .2s ease, border-color .2s ease, box-shadow .2s ease;
         }
 
         .btn-brand {
-            background: linear-gradient(135deg, var(--blue) 0%, var(--blue-600) 100%);
+            background: var(--primary);
             color: #fff;
-            border: 0;
-            border-radius: 12px;
+            border: 1px solid var(--primary);
+            border-radius: 10px;
             padding: 10px 18px;
             font-weight: 600;
-            box-shadow: 0 6px 16px rgba(59, 99, 240, 0.26);
-            transition: all .18s ease;
+            transition: background-color .15s ease, border-color .15s ease;
         }
-
-        .btn-brand:hover {
-            background: linear-gradient(135deg, var(--blue-600) 0%, #1f3bb0 100%);
-            color: #fff;
-            transform: translateY(-1px);
-            box-shadow: 0 10px 22px rgba(59, 99, 240, 0.34);
-        }
+        .btn-brand:hover { background: var(--primary-700); border-color: var(--primary-700); color: #fff; }
+        .btn-brand:active { background: var(--primary-700); }
+        .btn-brand:disabled { opacity: .55; }
 
         .btn-ghost {
             background: var(--surface);
             color: var(--text);
-            border: 1px solid var(--line);
-            border-radius: 12px;
+            border: 1px solid var(--field-border);
+            border-radius: 10px;
             padding: 10px 18px;
             font-weight: 600;
-            transition: all .15s ease;
+            transition: background-color .15s ease, border-color .15s ease;
         }
-
-        .btn-ghost:hover {
-            background: var(--bg);
-            border-color: #cfd7e6;
-        }
+        .btn-ghost:hover { background: var(--surface-2); border-color: var(--text); color: var(--text); }
+        .btn-ghost:active { background: var(--blue-soft); }
 
         /* ================================================================
            DROPDOWN STATUS ABSENSI
+           Pengisi tombol memakai warna yang lolos kontras 4,5:1 dengan
+           teks putih; label tetap tertulis sehingga status tidak hanya
+           dibedakan oleh warna.
            ================================================================ */
-        .sx {
-            position: relative;
-            display: inline-block;
-            min-width: 150px;
-        }
+        .sx { position: relative; display: inline-block; min-width: 150px; }
 
         .sx-btn {
             width: 100%;
@@ -562,46 +565,40 @@
             align-items: center;
             justify-content: space-between;
             gap: 8px;
-            padding: 0 14px 0 18px;
+            padding: 0 12px 0 14px;
             border: 0;
-            border-radius: 999px;
+            border-radius: 8px;
             font-size: .85rem;
             font-weight: 700;
-            letter-spacing: .02em;
-            cursor: pointer;
-            background: rgba(148, 163, 184, .12);
-            color: #94a3b8;
-            box-shadow: inset 0 0 0 1.5px rgba(148, 163, 184, .4);
-            transition: transform .12s ease, box-shadow .2s ease, background-color .2s ease;
+            background: var(--st-kosong-bg);
+            color: var(--st-kosong-fg);
+            box-shadow: inset 0 0 0 1.5px var(--st-kosong-ring);
+            transition: background-color .15s ease, box-shadow .15s ease;
         }
-        .sx-btn:hover  { transform: translateY(-1px); }
-        .sx-btn:active { transform: scale(.97); }
-        .sx-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(255, 255, 255, .35); }
+        .sx-btn:hover { box-shadow: inset 0 0 0 2px var(--text); }
+        .sx-btn:active { filter: brightness(.92); }
 
-        .sx-chev {
-            width: 12px;
-            height: 12px;
-            flex: none;
-            transition: transform .2s ease;
-        }
+        .sx-chev { width: 12px; height: 12px; flex: none; transition: transform .2s ease; }
         .sx.open .sx-chev { transform: rotate(180deg); }
 
-        .sx-btn[data-s="hadir"] { background: #10b981; color: #fff; box-shadow: 0 6px 18px rgba(16, 185, 129, .45); }
-        .sx-btn[data-s="izin"]  { background: #3b82f6; color: #fff; box-shadow: 0 6px 18px rgba(59, 130, 246, .45); }
-        .sx-btn[data-s="sakit"] { background: #fbbf24; color: #1c1400; box-shadow: 0 6px 18px rgba(251, 191, 36, .45); }
-        .sx-btn[data-s="alpha"] { background: #f43f5e; color: #fff; box-shadow: 0 6px 18px rgba(244, 63, 94, .45); }
+        .sx-btn[data-s="hadir"] { background: var(--st-hadir); color: #fff; box-shadow: none; }
+        .sx-btn[data-s="izin"]  { background: var(--st-izin);  color: #fff; box-shadow: none; }
+        .sx-btn[data-s="sakit"] { background: var(--st-sakit); color: var(--st-sakit-fg); box-shadow: none; }
+        .sx-btn[data-s="alpha"] { background: var(--st-alpha); color: #fff; box-shadow: none; }
+        .sx-btn[data-s]:hover { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55); }
+        .sx-btn[data-s="sakit"]:hover { box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .45); }
 
         .sx-menu {
             position: fixed;
             z-index: 1055;
             display: none;
             flex-direction: column;
-            gap: 4px;
+            gap: 2px;
             padding: 6px;
-            border-radius: 18px;
+            border-radius: 12px;
             background: #0f172a;
-            border: 1px solid rgba(255, 255, 255, .08);
-            box-shadow: 0 18px 40px rgba(0, 0, 0, .45);
+            border: 1px solid rgba(255, 255, 255, .12);
+            box-shadow: var(--shadow-md);
         }
         .sx-menu.show { display: flex; }
 
@@ -610,33 +607,31 @@
             align-items: center;
             gap: 10px;
             width: 100%;
-            padding: 8px 14px;
+            min-height: 38px;
+            padding: 8px 12px;
             border: 0;
-            border-radius: 999px;
+            border-radius: 8px;
             background: transparent;
             color: #e2e8f0;
             font-size: .85rem;
             font-weight: 600;
             text-align: left;
-            cursor: pointer;
             transition: background-color .15s ease;
         }
-        .sx-opt:hover  { background: rgba(255, 255, 255, .08); }
-        .sx-opt.active { background: rgba(255, 255, 255, .14); }
+        .sx-opt:hover  { background: rgba(255, 255, 255, .10); }
+        .sx-opt:active { background: rgba(255, 255, 255, .18); }
+        .sx-opt.active { background: rgba(255, 255, 255, .16); }
+        .sx-opt:focus-visible, .sx-btn:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+        .sx-btn:focus-visible { outline-color: var(--focus); outline-offset: 2px; }
 
-        .sx-opt .dot {
-            width: 9px;
-            height: 9px;
-            border-radius: 50%;
-            flex: none;
-        }
+        .sx-opt .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
         .sx-opt[data-s="kosong"] .dot { background: #94a3b8; }
-        .sx-opt[data-s="hadir"]  .dot { background: #10b981; }
-        .sx-opt[data-s="izin"]   .dot { background: #3b82f6; }
+        .sx-opt[data-s="hadir"]  .dot { background: #34d399; }
+        .sx-opt[data-s="izin"]   .dot { background: #60a5fa; }
         .sx-opt[data-s="sakit"]  .dot { background: #fbbf24; }
-        .sx-opt[data-s="alpha"]  .dot { background: #f43f5e; }
+        .sx-opt[data-s="alpha"]  .dot { background: #fb7185; }
 
-        .table .form-control-sm { border-radius: 999px; padding-left: 14px; }
+        .table .form-control-sm { border-radius: 8px; padding-left: 12px; }
 
         /* ================================================================
            MOBILE
@@ -645,32 +640,38 @@
             display: none;
             position: fixed;
             inset: 0;
-            background: rgba(8, 20, 40, 0.5);
-            backdrop-filter: blur(3px);
+            background: rgba(8, 20, 40, 0.6);
             z-index: 1040;
         }
-
         .sidebar-backdrop.show { display: block; }
+
+        @media (pointer: coarse) {
+            .btn-brand, .btn-ghost { min-height: 44px; }
+            .sx-btn { height: 44px; }
+            .sx-opt { min-height: 44px; }
+        }
 
         @media (max-width: 991.98px) {
             .sidebar {
                 transform: translateX(-100%);
-                transition: transform .25s cubic-bezier(0.4, 0, 0.2, 1);
-                box-shadow: none;
+                visibility: hidden;
+                transition: transform .22s ease, visibility 0s linear .22s;
             }
             .sidebar.open {
                 transform: none;
-                box-shadow: 12px 0 40px rgba(0, 0, 0, 0.35);
+                visibility: visible;
+                transition: transform .22s ease, visibility 0s;
+                box-shadow: 12px 0 32px rgba(0, 0, 0, 0.35);
             }
             .content-wrap { margin-left: 0; }
-            .topbar, main.page {
-                padding-left: 16px;
-                padding-right: 16px;
-            }
+            .topbar, main.page { padding-left: 16px; padding-right: 16px; }
+            main.page { padding-top: 20px; padding-bottom: 40px; }
         }
 
         @media (max-width: 575.98px) {
-            .clock-pill { padding: 5px 12px 5px 10px; gap: 8px; }
+            .topbar { padding-left: 12px; padding-right: 12px; gap: 8px; }
+            .topbar-title { font-size: 1.02rem; }
+            .clock-pill { padding: 5px 10px; gap: 8px; }
             .clock-time { font-size: .92rem; }
             .clock-zone { display: none; }
         }
@@ -688,15 +689,26 @@
     $roleLabel      = ['admin' => 'Administrator', 'dosen' => 'Dosen', 'mahasiswa' => 'Mahasiswa'][$roleKey] ?? 'Pengguna';
     $authUser       = auth()->user();
     $userName       = $authUser->name ?? $roleLabel;
-    $userFoto       = !empty($authUser->foto) ? asset('storage/' . $authUser->foto) : null;
+    $userInitial    = mb_strtoupper(mb_substr($userName, 0, 1));
+    $userFoto       = null;
+    if (!empty($authUser?->foto)) {
+        // Sama dengan halaman beranda: dukung path "uploads/..." dan "storage/...", plus cache-busting
+        $fotoUrl  = str_starts_with($authUser->foto, 'uploads/')
+            ? asset(ltrim($authUser->foto, '/'))
+            : asset('storage/' . ltrim($authUser->foto, '/'));
+        $userFoto = $fotoUrl . '?v=' . optional($authUser->updated_at)->timestamp;
+    }
     $canEditProfile = true;
     $profilUrl      = Route::has('profile.index') ? route('profile.index') : url('/profil');
+    $hasNotifDosen  = $roleKey === 'dosen' && Route::has('dosen.notifikasi.index');
 @endphp
 
-    <!-- Backdrop Mobile -->
-    <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleSidebar()"></div>
+    <a class="skip-link" href="#main-content">Lewati ke konten utama</a>
 
-    <aside class="sidebar" id="sidebar">
+    <!-- Latar gelap saat menu seluler terbuka -->
+    <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true" onclick="closeSidebar()"></div>
+
+    <aside class="sidebar" id="sidebar" aria-label="Navigasi samping">
         <a class="brand" href="{{ url('/') }}">
             <span class="brand-mark" aria-hidden="true">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20v.01M20 20h.01M17 20v-1"/></svg>
@@ -705,47 +717,39 @@
         </a>
 
         <div class="sidebar-nav-scroll">
-            <nav class="nav flex-column">
-                @include('partials.menu.' . $roleKey)
+            <nav class="nav flex-column" aria-label="Menu utama">
+                @includeIf('partials.menu.' . $roleKey)
             </nav>
         </div>
 
         <div class="sidebar-footer">
             @if($canEditProfile)
-                <a href="{{ $profilUrl }}" class="sidebar-profile-link mb-2" title="Buka & Edit Profil">
+                <a href="{{ $profilUrl }}" class="sidebar-profile-link mb-2" title="Buka dan edit profil">
                     @if($userFoto)
-                        <img src="{{ $userFoto }}" alt="Foto {{ $userName }}" class="avatar-img" style="width: 36px; height: 36px;">
+                        <img src="{{ $userFoto }}" alt="Foto {{ $userName }}" class="avatar-img avatar-sm" width="36" height="36">
                     @else
-                        <div class="avatar" style="width: 36px; height: 36px; font-size: 0.85rem;">
-                            {{ strtoupper(substr($userName, 0, 1)) }}
-                        </div>
+                        <div class="avatar avatar-sm" aria-hidden="true">{{ $userInitial }}</div>
                     @endif
                     <div class="overflow-hidden flex-grow-1">
                         <div class="fw-semibold text-white text-truncate small lh-sm">{{ $userName }}</div>
-                        <div class="text-info d-flex align-items-center gap-1" style="font-size: 0.72rem;">
-                            <span>{{ $roleLabel }}</span>
-                            <span>•</span>
-                            <span class="text-decoration-underline">Edit Profil</span>
-                        </div>
+                        <div class="sidebar-role text-truncate">{{ $roleLabel }} &bull; <u>Edit Profil</u></div>
                     </div>
-                    <i class="bi bi-chevron-right text-white-50 small"></i>
+                    <i class="bi bi-chevron-right text-white small" aria-hidden="true"></i>
                 </a>
             @else
                 <div class="d-flex align-items-center gap-2 p-1 mb-2">
-                    <div class="avatar" style="width: 36px; height: 36px; font-size: 0.85rem;">
-                        {{ strtoupper(substr($userName, 0, 1)) }}
-                    </div>
+                    <div class="avatar avatar-sm" aria-hidden="true">{{ $userInitial }}</div>
                     <div class="overflow-hidden">
                         <div class="fw-semibold text-white text-truncate small lh-sm">{{ $userName }}</div>
-                        <div class="text-white-50" style="font-size: 0.72rem;">{{ $roleLabel }}</div>
+                        <div class="sidebar-role">{{ $roleLabel }}</div>
                     </div>
                 </div>
             @endif
 
             <form action="{{ route('logout') }}" method="POST" class="form-logout">
                 @csrf
-                <button type="submit" class="btn btn-danger btn-sm w-100 d-flex align-items-center justify-content-center gap-2 fw-semibold rounded-3">
-                    <i class="bi bi-box-arrow-right"></i> Logout
+                <button type="submit" class="btn-logout">
+                    <i class="bi bi-box-arrow-right" aria-hidden="true"></i> Logout
                 </button>
             </form>
         </div>
@@ -753,73 +757,88 @@
 
     <div class="content-wrap">
         <header class="topbar">
-            <div class="d-flex align-items-center gap-3">
-                <button class="btn btn-ghost d-lg-none p-2" type="button" aria-label="Buka menu" onclick="toggleSidebar()">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            <div class="d-flex align-items-center gap-2 gap-md-3" style="min-width:0;">
+                <button class="btn-ghost d-lg-none d-inline-flex align-items-center gap-2 px-3" id="btn-menu" type="button"
+                        aria-label="Buka menu" aria-controls="sidebar" aria-expanded="false" style="min-height:44px;"
+                        onclick="toggleSidebar()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+                    <span class="d-none d-sm-inline">Menu</span>
                 </button>
-                <div>
-                    <h6 class="fw-bold mb-0 display-font fs-5">@yield('page_title', 'Dashboard')</h6>
-                </div>
+                <h1 class="topbar-title display-font">@yield('page_title', 'Dashboard')</h1>
             </div>
 
-            <div class="d-flex align-items-center gap-2 gap-md-3">
-                <!-- Jam & Tanggal WIB -->
+            <div class="d-flex align-items-center gap-2 gap-md-3 flex-shrink-0">
+                <!-- Jam & tanggal WIB -->
                 <div class="clock-pill" role="timer" aria-label="Waktu Indonesia Barat">
-                    <span class="clock-dot" aria-hidden="true"></span>
                     <span class="clock-date d-none d-md-inline" id="wib-date">{{ now('Asia/Jakarta')->translatedFormat('l, d F Y') }}</span>
                     <span class="clock-time" id="wib-time">{{ now('Asia/Jakarta')->format('H:i:s') }}</span>
                     <span class="clock-zone">WIB</span>
                 </div>
 
-                <!-- Tombol Toggle Mode Gelap / Terang -->
-                <button type="button" id="btn-theme-toggle" class="notif-bell-btn" onclick="toggleTheme()" title="Ganti ke Mode Gelap">
-                    <i id="theme-icon" class="bi bi-moon-stars-fill fs-6"></i>
+                <!-- Tema (di HP dipindah ke menu akun supaya bilah atas tidak sesak) -->
+                <button type="button" class="icon-btn d-none d-sm-grid" data-theme-toggle onclick="toggleTheme()"
+                        title="Ganti ke mode gelap" aria-label="Ganti ke mode gelap">
+                    <i class="bi bi-moon-stars-fill" data-theme-icon aria-hidden="true"></i>
                 </button>
 
-                @if($roleKey === 'dosen' && Route::has('dosen.notifikasi.index'))
+                @if($hasNotifDosen)
                     <a href="{{ route('dosen.notifikasi.index') }}"
-                       class="notif-bell-btn position-relative text-decoration-none {{ request()->routeIs('dosen.notifikasi.*') ? 'active' : '' }}"
-                       title="Notifikasi Perkuliahan">
-                        <i class="bi bi-bell fs-6"></i>
+                       class="notif-bell-btn d-none d-sm-grid {{ request()->routeIs('dosen.notifikasi.*') ? 'active' : '' }}"
+                       title="Notifikasi perkuliahan" aria-label="Notifikasi perkuliahan"
+                       @if(request()->routeIs('dosen.notifikasi.*')) aria-current="page" @endif>
+                        <i class="bi bi-bell" aria-hidden="true"></i>
                     </a>
                 @endif
 
-                <!-- Dropdown Profil & Logout -->
+                <!-- Menu akun -->
                 <div class="dropdown">
-                    <button class="user-trigger" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Menu Akun">
-                        @if($userFoto &&$canEditProfile)
-                            <img src="{{ $userFoto }}" alt="Foto {{ $userName }}" class="avatar-img">
+                    <button class="user-trigger" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Menu akun {{ $userName }}">
+                        @if($userFoto && $canEditProfile)
+                            <img src="{{ $userFoto }}" alt="" class="avatar-img" width="38" height="38">
                         @else
-                            <div class="avatar">
-                                {{ strtoupper(substr($userName, 0, 1)) }}
-                            </div>
+                            <div class="avatar" aria-hidden="true">{{ $userInitial }}</div>
                         @endif
                         <div class="d-none d-sm-block text-start lh-sm">
-                            <div class="fw-semibold small text-dark text-truncate" style="max-width: 140px;">{{ $userName }}</div>
-                            <span class="text-muted" style="font-size: 0.72rem;">{{ $roleLabel }}</span>
+                            <div class="fw-semibold small text-truncate" style="max-width: 140px;">{{ $userName }}</div>
+                            <span class="text-muted" style="font-size: 0.75rem;">{{ $roleLabel }}</span>
                         </div>
-                        <i class="bi bi-chevron-down text-muted small ms-1"></i>
+                        <i class="bi bi-chevron-down text-muted small" aria-hidden="true"></i>
                     </button>
 
                     <ul class="dropdown-menu dropdown-menu-end dropdown-menu-modern mt-2">
                         <li class="px-3 py-2 bg-light rounded-3 mb-1">
-                            <div class="fw-bold small text-dark text-truncate">{{ $userName }}</div>
-                            <div class="text-muted text-truncate" style="font-size: 0.75rem;">{{ $authUser->email ?? $roleLabel }}</div>
+                            <div class="fw-bold small text-truncate">{{ $userName }}</div>
+                            <div class="text-muted text-truncate" style="font-size: 0.78rem;">{{ $authUser->email ?? $roleLabel }}</div>
                         </li>
                         @if($canEditProfile)
                             <li>
-                                <a href="{{ $profilUrl }}" class="dropdown-item d-flex align-items-center gap-2 {{ request()->routeIs('profile.*') ? 'active bg-primary text-white' : '' }}">
-                                    <i class="bi bi-person-circle {{ request()->routeIs('profile.*') ? 'text-white' : 'text-primary' }}"></i>
-                                    <span>Profil & Foto Saya</span>
+                                <a href="{{ $profilUrl }}" class="dropdown-item {{ request()->routeIs('profile.*') ? 'active' : '' }}"
+                                   @if(request()->routeIs('profile.*')) aria-current="page" @endif>
+                                    <i class="bi bi-person-circle" aria-hidden="true"></i>
+                                    <span>Profil &amp; Foto Saya</span>
                                 </a>
                             </li>
-                            <li><hr class="dropdown-divider my-1"></li>
                         @endif
+                        @if($hasNotifDosen)
+                            <li class="d-sm-none">
+                                <a href="{{ route('dosen.notifikasi.index') }}" class="dropdown-item">
+                                    <i class="bi bi-bell" aria-hidden="true"></i>
+                                    <span>Notifikasi perkuliahan</span>
+                                </a>
+                            </li>
+                        @endif
+                        <li class="d-sm-none">
+                            <button type="button" class="dropdown-item" data-theme-toggle onclick="toggleTheme()">
+                                <i class="bi bi-moon-stars-fill" data-theme-icon aria-hidden="true"></i>
+                                <span data-theme-label>Mode gelap</span>
+                            </button>
+                        </li>
+                        <li><hr class="dropdown-divider my-1"></li>
                         <li>
                             <form action="{{ route('logout') }}" method="POST" class="form-logout">
                                 @csrf
-                                <button type="submit" class="dropdown-item text-danger fw-semibold d-flex align-items-center gap-2">
-                                    <i class="bi bi-box-arrow-right"></i>
+                                <button type="submit" class="dropdown-item text-danger fw-semibold">
+                                    <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
                                     <span>Logout</span>
                                 </button>
                             </form>
@@ -829,7 +848,7 @@
             </div>
         </header>
 
-        <main class="page">
+        <main class="page" id="main-content" tabindex="-1">
             @yield('content')
         </main>
     </div>
@@ -839,28 +858,85 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <script>
-        function toggleSidebar() {
-            document.getElementById('sidebar').classList.toggle('open');
-            document.getElementById('sidebarBackdrop').classList.toggle('show');
-        }
+        /* ---------- Sidebar seluler: tombol, Escape, jebakan fokus ---------- */
+        (function () {
+            var sidebar  = document.getElementById('sidebar');
+            var backdrop = document.getElementById('sidebarBackdrop');
+            var trigger  = document.getElementById('btn-menu');
+            var mobile   = window.matchMedia('(max-width: 991.98px)');
 
-        function updateThemeUI(theme) {
-            const icon = document.getElementById('theme-icon');
-            const btn  = document.getElementById('btn-theme-toggle');
-            if (!icon || !btn) return;
+            function isOpen() { return sidebar.classList.contains('open'); }
 
-            if (theme === 'dark') {
-                icon.className = 'bi bi-sun-fill text-warning fs-6';
-                btn.title = 'Ganti ke Mode Terang';
-            } else {
-                icon.className = 'bi bi-moon-stars-fill fs-6';
-                btn.title = 'Ganti ke Mode Gelap';
+            function setSidebar(open, returnFocus) {
+                sidebar.classList.toggle('open', open);
+                backdrop.classList.toggle('show', open);
+                document.body.classList.toggle('no-scroll', open);
+                if (trigger) {
+                    trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+                    trigger.setAttribute('aria-label', open ? 'Tutup menu' : 'Buka menu');
+                }
+                if (open) {
+                    var first = sidebar.querySelector('a[href], button:not([disabled])');
+                    if (first) first.focus();
+                } else if (returnFocus && trigger) {
+                    trigger.focus();
+                }
             }
+
+            window.toggleSidebar = function () { setSidebar(!isOpen(), true); };
+            window.closeSidebar  = function () { setSidebar(false, true); };
+
+            document.addEventListener('keydown', function (e) {
+                if (!isOpen() || !mobile.matches) return;
+
+                if (e.key === 'Escape') {
+                    e.preventDefault();
+                    setSidebar(false, true);
+                    return;
+                }
+
+                if (e.key === 'Tab') {
+                    var items = Array.prototype.slice.call(
+                        sidebar.querySelectorAll('a[href], button:not([disabled])')
+                    ).filter(function (el) { return el.offsetParent !== null; });
+                    if (!items.length) return;
+                    var firstEl = items[0], lastEl = items[items.length - 1];
+                    if (e.shiftKey && document.activeElement === firstEl) { e.preventDefault(); lastEl.focus(); }
+                    else if (!e.shiftKey && document.activeElement === lastEl) { e.preventDefault(); firstEl.focus(); }
+                }
+            });
+
+            // Layar dilebarkan ke desktop saat menu terbuka: tutup tanpa merebut fokus
+            var onChange = function () { if (!mobile.matches && isOpen()) setSidebar(false, false); };
+            if (mobile.addEventListener) mobile.addEventListener('change', onChange);
+            else if (mobile.addListener) mobile.addListener(onChange);
+
+            // Tandai halaman aktif untuk pembaca layar
+            document.querySelectorAll('.sidebar .nav-link.active').forEach(function (a) {
+                a.setAttribute('aria-current', 'page');
+            });
+        })();
+
+        /* ---------- Tema terang / gelap ---------- */
+        function updateThemeUI(theme) {
+            var dark = theme === 'dark';
+            var label = dark ? 'Ganti ke mode terang' : 'Ganti ke mode gelap';
+
+            document.querySelectorAll('[data-theme-icon]').forEach(function (i) {
+                i.className = dark ? 'bi bi-sun-fill text-warning' : 'bi bi-moon-stars-fill';
+            });
+            document.querySelectorAll('[data-theme-toggle].icon-btn').forEach(function (b) {
+                b.title = label;
+                b.setAttribute('aria-label', label);
+            });
+            document.querySelectorAll('[data-theme-label]').forEach(function (s) {
+                s.textContent = dark ? 'Mode terang' : 'Mode gelap';
+            });
         }
 
         function toggleTheme() {
-            const current = document.documentElement.getAttribute('data-theme') || 'light';
-            const next = current === 'dark' ? 'light' : 'dark';
+            var current = document.documentElement.getAttribute('data-theme') || 'light';
+            var next = current === 'dark' ? 'light' : 'dark';
 
             document.documentElement.setAttribute('data-theme', next);
             document.documentElement.setAttribute('data-bs-theme', next);
@@ -898,8 +974,8 @@
             tick();
         })();
 
-        /* ---------- Konfigurasi & Notifikasi SweetAlert2 ---------- */
-        // 1. Notifikasi Sukses dari Controller
+        /* ---------- Notifikasi SweetAlert2 ---------- */
+        // 1. Sukses dari controller
         @if(session('success'))
             Swal.fire({
                 icon: 'success',
@@ -911,33 +987,32 @@
             });
         @endif
 
-        // 2. Notifikasi Error dari Controller
+        // 2. Error dari controller
         @if(session('error'))
             Swal.fire({
                 icon: 'error',
                 title: 'Gagal!',
                 text: @json(session('error')),
-                confirmButtonColor: '#3b63f0',
+                confirmButtonColor: '#2c4fd6',
                 confirmButtonText: 'Tutup'
             });
         @endif
 
-        // 3. Notifikasi Validasi Form ($errors)
+        // 3. Validasi form. Pesan di-escape dulu agar input pengguna tidak menjadi HTML.
         @if($errors->any())
             Swal.fire({
                 icon: 'warning',
-                title: 'Periksa Inputan!',
-                html: `{!! implode('<br>', $errors->all()) !!}`,
-                confirmButtonColor: '#3b63f0',
+                title: 'Periksa inputan',
+                html: @json(implode('<br>', array_map('e', $errors->all()))),
+                confirmButtonColor: '#2c4fd6',
                 confirmButtonText: 'Mengerti'
             });
         @endif
 
-        // 4. Konfirmasi Global untuk Logout & Hapus Data (.form-hapus)
+        // 4. Konfirmasi global untuk logout & hapus data (.form-hapus)
         document.addEventListener('submit', function (e) {
             const form = e.target;
 
-            // Konfirmasi Logout
             if (form && form.classList.contains('form-logout')) {
                 e.preventDefault();
                 Swal.fire({
@@ -945,33 +1020,29 @@
                     text: 'Sesi Anda akan diakhiri dari sistem.',
                     icon: 'question',
                     showCancelButton: true,
-                    confirmButtonColor: '#dc3545',
-                    cancelButtonColor: '#6c757d',
+                    confirmButtonColor: '#b91c1c',
+                    cancelButtonColor: '#586380',
                     confirmButtonText: 'Ya, Logout',
                     cancelButtonText: 'Batal'
                 }).then((result) => {
-                    if (result.isConfirmed) {
-                        form.submit();
-                    }
+                    if (result.isConfirmed) form.submit();
                 });
             }
 
-            // Konfirmasi Hapus Data (tambahkan class="form-hapus" pada form delete)
+            // Tambahkan class="form-hapus" pada form delete
             if (form && form.classList.contains('form-hapus')) {
                 e.preventDefault();
                 Swal.fire({
                     title: 'Yakin ingin menghapus?',
-                    text: 'Data yang sudah dihapus tidak dapat dikembalikan!',
+                    text: 'Data yang sudah dihapus tidak dapat dikembalikan.',
                     icon: 'warning',
                     showCancelButton: true,
-                    confirmButtonColor: '#dc3545',
-                    cancelButtonColor: '#6c757d',
-                    confirmButtonText: 'Ya, Hapus!',
+                    confirmButtonColor: '#b91c1c',
+                    cancelButtonColor: '#586380',
+                    confirmButtonText: 'Ya, Hapus',
                     cancelButtonText: 'Batal'
                 }).then((result) => {
-                    if (result.isConfirmed) {
-                        form.submit();
-                    }
+                    if (result.isConfirmed) form.submit();
                 });
             }
         });
