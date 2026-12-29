@@ -12,6 +12,8 @@ class VerifyCsrfToken extends Middleware
      * @var array<int, string>
      */
     protected $except = [
-        //
+        // Token basi tidak boleh menggagalkan logout. Cookie sesi SameSite=Lax
+        // sudah mencegah situs lain mengirim logout atas nama pengguna.
+        'logout',
     ];
 }
