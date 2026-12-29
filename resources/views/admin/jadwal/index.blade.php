@@ -20,7 +20,7 @@
         @include('partials.form.kosong', ['ikon' => 'bi-calendar3', 'judul' => request()->filled('hari') ? 'Tidak ada jadwal di hari ' . request('hari') : 'Belum ada jadwal kuliah', 'isi' => 'Jadwal dibutuhkan agar dosen bisa membuka sesi presensi.', 'tautan' => [route('admin.jadwal.create'), 'Tambah jadwal']])
     @else
         <div class="table-responsive">
-            <table class="table table-stack">
+            <table class="table table-stack kolom-3">
                 <thead><tr><th>Hari dan jam</th><th>Mata kuliah</th><th>Dosen pengampu</th><th>Ruang</th><th>Tahun akademik</th><th><span class="visually-hidden">Aksi</span></th></tr></thead>
                 <tbody>
                     @foreach($jadwals as $j)

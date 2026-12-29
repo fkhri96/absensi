@@ -13,7 +13,7 @@
         @include('partials.form.kosong', ['ikon' => 'bi-qr-code', 'judul' => 'Belum ada sesi presensi', 'isi' => 'Buka sesi pertama untuk menampilkan QR yang bisa di-scan mahasiswa.', 'tautan' => [route('dosen.absensi.create'), 'Buka sesi baru']])
     @else
         <div class="table-responsive">
-            <table class="table table-stack">
+            <table class="table table-stack kolom-3">
                 <thead><tr><th>Tanggal</th><th>Mata kuliah</th><th>Pertemuan</th><th class="angka">Tercatat</th><th>Status</th><th><span class="visually-hidden">Aksi</span></th></tr></thead>
                 <tbody>
                     @foreach($sesis as $sesi)

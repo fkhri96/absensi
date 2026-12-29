@@ -316,17 +316,38 @@
     .table .angka { text-align: right; font-variant-numeric: tabular-nums; }
     .kode { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-    /* Di layar kecil tiap baris tabel menjadi blok agar tidak perlu geser ke samping */
+    /* Di layar kecil tiap baris tabel menjadi kartu ringkas: judul di atas, status di pojok, sisanya berdampingan */
     @media (max-width: 767.98px) {
         .table-stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-        .table-stack, .table-stack tbody, .table-stack tr, .table-stack td { display: block; width: 100%; }
-        .table-stack tbody tr { padding: 14px 0; border-bottom: 1px solid var(--line); }
-        .table-stack tbody tr:first-child { padding-top: 0; }
+        .table-stack, .table-stack tbody { display: block; width: 100%; }
+        .table-stack tbody tr { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px 12px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+        .table-stack tbody tr:first-child { padding-top: 2px; }
         .table-stack tbody tr:last-child { border-bottom: 0; padding-bottom: 0; }
-        .table.table-stack tbody td { padding: 5px 0; border: 0; text-align: left; overflow-wrap: anywhere; }
-        .table-stack td[data-label] { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; align-items: center; }
-        .table-stack td[data-label]::before { content: attr(data-label); color: var(--muted); font-size: .8rem; font-weight: 500; }
-        .table-stack .aksi { justify-content: flex-start; margin-left: -10px; }
+        .table.table-stack tbody td { display: block; grid-column: span 6; min-width: 0; padding: 0; border: 0; text-align: left; overflow-wrap: anywhere; }
+        .table.table-stack tbody td[data-label] { grid-column: span 3; }
+        .table.table-stack tbody td.angka { grid-column: span 2; }
+        .table.table-stack:where(.kolom-3) tbody td[data-label] { grid-column: span 2; }
+        .table.table-stack:where(.kolom-2) tbody td.angka[data-label] { grid-column: span 3; }
+        .table.table-stack tbody td:is([data-label="Dosen"], [data-label="Materi"], [data-label="Kehadiran"], [data-label="Persentase"]) { grid-column: span 6; }
+        .table.table-stack tbody td[data-label="Dosen"] { order: -1; margin-top: -6px; }
+        .table-stack td[data-label="Dosen"]::before { content: none !important; }
+        .table-stack td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 1px; color: var(--muted); font-size: .76rem; font-weight: 500; line-height: 1.4; }
+        /* Sel yang menjadi judul kartu */
+        .table.table-stack tbody td[data-label="Mata kuliah"] { grid-column: span 6; order: -2; }
+        .table.table-stack tbody td:is([data-label="Mahasiswa"], [data-label="Nama"]) { grid-column: span 6; order: -3; }
+        .table.table-stack tbody td:first-child:not([data-label]) { order: -3; }
+        .table-stack td:is([data-label="Mata kuliah"], [data-label="Nama"], [data-label="Mahasiswa"])::before { content: none; }
+        .table-stack td:is(:first-child:not([data-label]), [data-label="Mata kuliah"], [data-label="Nama"], [data-label="Mahasiswa"]) > strong { font-size: .96rem; }
+        .metric-strip { grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 16px 14px; }
+        .metric-strip dd { font-size: 1.4rem; }
+        /* Label status pindah ke pojok kanan atas */
+        .table.table-stack tbody td:has(> .status-pill) { position: absolute; top: 16px; right: 0; }
+        .table-stack tbody tr:first-child td:has(> .status-pill) { top: 2px; }
+        .table-stack td:has(> .status-pill)::before { content: none; }
+        .table-stack tr:has(> td > .status-pill) > td:is(:first-child:not([data-label]), [data-label="Mata kuliah"], [data-label="Nama"], [data-label="Mahasiswa"]) { padding-right: 96px !important; }
+        .table-stack .aksi { justify-content: flex-start; margin-left: 0; }
+        .table-stack .aksi:has(> .icon-action:first-child) { margin-left: -12px; }
+        .table-stack .aksi:empty { display: none; }
     }
 
     .pagination { --bs-pagination-bg: transparent; margin: 0; gap: 4px; flex-wrap: wrap; }

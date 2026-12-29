@@ -11,6 +11,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&display=swap" rel="stylesheet">
     @include('partials.tokens')
     @include('partials.komponen')
+    @include('partials.tiga-d')
     <style>
         /* Outfit untuk judul (bulat seperti referensi), oranye hanya untuk menandai "scan" */
         :root { --judul: 'Outfit', var(--font); --scan: #F2672A; --coret: #4A65C9; --rona: #DCE7F7; --tinta: #0F1322; --pada-tinta: #fff; }
@@ -53,14 +54,11 @@
         .pita { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; padding: 0 48px; background: var(--p-indigo-700); color: #fff; font-size: .95rem; font-variant-numeric: tabular-nums; }
         .pita strong { font-weight: 700; }
 
-        /* ---------- Cara absen: satu cerita, disambung panah ---------- */
+        /* ---------- Bagian ---------- */
         .bagian { margin-top: 96px; }
         .bagian h2 { margin: 0; font-family: var(--judul); font-size: clamp(1.8rem, 3.2vw, 2.6rem); font-weight: 600; line-height: 1.15; letter-spacing: -.015em; }
-        .cerita { display: grid; grid-template-columns: minmax(0, 1fr) 88px minmax(0, 1fr) 88px minmax(0, 1fr); align-items: start; gap: 0 4px; margin: 16px 0 0; padding: 0; list-style: none; }
-        .cerita .adegan img { display: block; width: 112%; max-width: none; height: auto; margin-inline: -6%; }
-        .cerita h3 { margin: 4px 0 6px; font-size: 1.15rem; line-height: 1.35; text-align: center; }
-        .cerita p { max-width: 30ch; margin: 0 auto; color: var(--text-secondary); font-size: .96rem; line-height: 1.6; text-align: center; }
-        .cerita .panah svg { display: block; width: 88px; height: auto; margin-top: clamp(70px, 11vw, 150px); }
+        .bagian-cara h2 { margin-bottom: 18px; }
+
         /* ---------- Gerak: judul naik per baris, coretan tergambar, langkah muncul saat digulir ---------- */
         @media (prefers-reduced-motion: no-preference) {
             @keyframes naik { from { opacity: 0; transform: translateY(28px); } }
@@ -72,7 +70,7 @@
             .garis path, .percik path { stroke-dasharray: 1; animation: gores .7s ease-out .65s both; }
             .percik path { animation-delay: .9s; }
             @supports (animation-timeline: view()) {
-                .cerita > li { animation: naik linear both; animation-timeline: view(); animation-range: entry 5% entry 70%; }
+                .kelas-langkah > li, .akhir > * { animation: naik linear both; animation-timeline: view(); animation-range: entry 5% entry 70%; }
             }
         }
 
@@ -94,8 +92,6 @@
             .buka-teks { padding-left: 32px; }
             .atas { padding-left: 32px; padding-right: 20px; }
             .pita { padding-inline: 32px; }
-            .cerita { grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr) 48px minmax(0, 1fr); }
-            .cerita .panah svg { width: 48px; }
             .akhir { grid-template-columns: minmax(0, 1fr); }
         }
         @media (max-width: 767.98px) {
@@ -111,9 +107,6 @@
             .buka-aksi { justify-content: center; gap: 8px 28px; margin-top: 26px; }
             .pita { min-height: 54px; padding-inline: 22px; font-size: .86rem; }
             .bagian { margin-top: 68px; }
-            .cerita { grid-template-columns: minmax(0, 1fr); gap: 0; justify-items: center; }
-            .cerita .adegan { width: 100%; max-width: 300px; }
-            .cerita .panah svg { width: 64px; margin: 34px 0 22px; transform: rotate(90deg); }
             .peta iframe { height: 260px; }
         }
     </style>
@@ -171,27 +164,9 @@
         </div>
     </div>
 
-    <section class="wadah bagian" aria-labelledby="judul-cara">
+    <section class="wadah bagian bagian-cara" aria-labelledby="judul-cara">
         <h2 id="judul-cara">Begini caranya</h2>
-        <ol class="cerita">
-            <li class="adegan">
-                <img src="{{ request()->getBasePath() }}/aset/3d/langkah-laptop.webp" width="760" height="640" loading="lazy" alt="">
-                <h3>Dosen menampilkan QR</h3>
-                <p>QR hanya berlaku selama sesi dibuka.</p>
-            </li>
-            <li class="panah" aria-hidden="true"><svg viewBox="0 0 88 40" class="coret"><path d="M4 26C24 6 52 4 80 22M66 23L81 23L77 8"/></svg></li>
-            <li class="adegan">
-                <img src="{{ request()->getBasePath() }}/aset/3d/langkah-pindai.webp" width="760" height="640" loading="lazy" alt="">
-                <h3>Kamu scan</h3>
-                <p>Lewat browser ponsel, tanpa pasang aplikasi.</p>
-            </li>
-            <li class="panah" aria-hidden="true"><svg viewBox="0 0 88 40" class="coret"><path d="M4 14C24 34 52 36 80 18M65 16L81 17L78 32"/></svg></li>
-            <li class="adegan">
-                <img src="{{ request()->getBasePath() }}/aset/3d/langkah-daftar.webp" width="760" height="640" loading="lazy" alt="">
-                <h3>Kehadiran tercatat</h3>
-                <p>Riwayat dan persentasenya bisa kamu cek kapan saja.</p>
-            </li>
-        </ol>
+        @include('partials.kelas-3d')
     </section>
 
     @guest

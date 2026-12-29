@@ -20,7 +20,23 @@
     .simpan-bar { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 20px -24px -24px; padding: 14px 24px; border-top: 1px solid var(--line); border-radius: 0 0 var(--radius-xl) var(--radius-xl); background: var(--surface); }
     .simpan-bar span { color: var(--muted); font-size: .86rem; font-variant-numeric: tabular-nums; }
     .simpan-bar div { display: flex; gap: 8px; }
+    @media (max-width: 767.98px) {
+        /* Nama dan status satu baris, keterangan di bawahnya */
+        .tabel-manual.table-stack tbody tr { grid-template-columns: minmax(0, 1fr) 148px; align-items: center; }
+        .tabel-manual.table-stack tbody tr > td { grid-column: auto; }
+        .tabel-manual.table-stack tbody td[data-label="Status"] { grid-column: auto; }
+        .tabel-manual.table-stack tbody td[data-label="Keterangan"] { grid-column: 1 / -1; }
+        .tabel-manual.table-stack tbody tr:has(.is-danger) td[data-label="Keterangan"] { grid-column: 1 / -1; padding-right: 52px; }
+        .tabel-manual.table-stack tbody td:last-child { position: absolute; right: -6px; bottom: 16px; }
+        .tabel-manual.table-stack tbody tr:last-child td:last-child { bottom: 0; }
+        .tabel-manual td::before { content: none !important; }
+        .simpan-bar { justify-content: stretch; }
+        .simpan-bar div { flex: 1 1 100%; }
+        .simpan-bar div > * { flex: 1; }
+    }
     @media (max-width: 575.98px) { .simpan-bar { margin: 18px -16px -18px; padding: 12px 16px; } }
+    /* Di atas navigasi bawah, dengan ruang untuk tombol QR yang menonjol */
+    @media (max-width: 991.98px) { .simpan-bar { bottom: var(--nav-bawah); padding-bottom: 32px; } }
 </style>
 @endpush
 
@@ -98,7 +114,7 @@
                                             </div>
                                         </div>
                                     </td>
-                                    <td data-label="Keterangan"><input type="text" name="keterangan[{{ $mhs->id }}]" class="form-control" value="{{ $absen->keterangan ?? '' }}" maxlength="255" aria-label="Keterangan {{ $namaMhs }}"></td>
+                                    <td data-label="Keterangan"><input type="text" name="keterangan[{{ $mhs->id }}]" class="form-control" value="{{ $absen->keterangan ?? '' }}" maxlength="255" placeholder="Keterangan (opsional)" aria-label="Keterangan {{ $namaMhs }}"></td>
                                     <td>
                                         <div class="aksi">
                                             @if($absen)

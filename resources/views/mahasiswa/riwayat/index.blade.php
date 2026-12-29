@@ -18,7 +18,7 @@
         @include('partials.form.kosong', ['ikon' => 'bi-clock-history', 'judul' => 'Belum ada riwayat', 'isi' => 'Kehadiran pertamamu tercatat di sini setelah scan QR di kelas.', 'tautan' => [route('mahasiswa.absensi.index'), 'Buka halaman scan']])
     @else
         <div class="table-responsive">
-            <table class="table table-stack">
+            <table class="table table-stack kolom-3">
                 <thead><tr><th>Mata kuliah</th><th>Pertemuan</th><th>Tanggal kuliah</th><th>Dicatat</th><th>Status</th></tr></thead>
                 <tbody>
                     @foreach($absensis as $a)

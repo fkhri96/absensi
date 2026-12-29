@@ -12,6 +12,12 @@
     .izin-baris .alasan { margin: 8px 0 0; color: var(--text-secondary); font-size: .9rem; line-height: 1.55; overflow-wrap: anywhere; }
     .izin-kanan { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .izin-kanan form { margin: 0; }
+    @media (max-width: 767.98px) {
+        .izin-baris { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; padding: 16px; }
+        .izin-kanan { grid-column: 1 / -1; }
+        .izin-kanan:has(form) form { flex: 1; }
+        .izin-kanan form .btn-kecil { width: 100%; }
+    }
 </style>
 @endpush
 

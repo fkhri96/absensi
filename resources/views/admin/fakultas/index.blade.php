@@ -13,7 +13,7 @@
         @include('partials.form.kosong', ['ikon' => 'bi-building', 'judul' => 'Belum ada fakultas', 'isi' => 'Fakultas dibutuhkan sebelum program studi dan mata kuliah bisa dibuat.', 'tautan' => [route('admin.fakultas.create'), 'Tambah fakultas pertama']])
     @else
         <div class="table-responsive">
-            <table class="table table-stack">
+            <table class="table table-stack kolom-3">
                 <thead><tr><th>Kode</th><th>Nama fakultas</th><th>Dekan</th><th class="angka">Program studi</th><th><span class="visually-hidden">Aksi</span></th></tr></thead>
                 <tbody>
                     @foreach($fakultasList as $f)

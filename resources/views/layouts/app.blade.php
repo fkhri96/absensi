@@ -2,7 +2,7 @@
 <html lang="id" data-theme="light" data-bs-theme="light">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#3E54A0">
     <title>@yield('title', 'Dashboard') | Absensi Kampus</title>
@@ -341,9 +341,35 @@
             .topbar-search > .bi { top: 14px; }
         }
 
+        /* ---------- Navigasi bawah (ponsel dan tablet) ---------- */
+        .nav-bawah { display: none; }
+        @media (max-width: 991.98px) {
+            :root { --nav-bawah: calc(68px + env(safe-area-inset-bottom, 0px)); }
+            html { scroll-padding-bottom: calc(var(--nav-bawah) + 12px); }
+            main.page { padding-bottom: calc(var(--nav-bawah) + 28px); }
+            .nav-bawah { position: fixed; inset: auto 0 0; z-index: 1030; display: block; padding-bottom: env(safe-area-inset-bottom, 0px); border-top: 1px solid var(--line); border-radius: 22px 22px 0 0; background: var(--surface); }
+            .nav-bawah-isi { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 560px; height: 67px; margin: 0 auto; padding: 0 6px; }
+            .nav-bawah-item { display: grid; align-content: center; justify-items: center; gap: 3px; min-width: 0; padding: 0; border: 0; border-radius: 14px; background: none; color: var(--muted); font-family: inherit; font-size: .72rem; font-weight: 600; line-height: 1.2; text-decoration: none; }
+            .nav-bawah-ikon { position: relative; display: grid; place-items: center; width: 52px; height: 30px; border-radius: 999px; font-size: 21px; line-height: 1; transition: background-color .15s ease; }
+            .nav-bawah-item:hover { color: var(--text); }
+            .nav-bawah-item:active .nav-bawah-ikon { background: var(--hover-ink); }
+            .nav-bawah-item.is-aktif { color: var(--link); }
+            .nav-bawah-item.is-aktif:not(.is-qr) .nav-bawah-ikon { background: var(--surface-pill); color: var(--on-pill); }
+            .nav-bawah-ikon b { position: absolute; top: -3px; right: 5px; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--st-alpha); color: var(--surface); font-size: .68rem; font-weight: 700; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+            /* Oranye hanya untuk QR, sama dengan tombol scan di ponsel 3D */
+            .nav-bawah-item.is-qr { color: var(--text); }
+            .nav-bawah-item.is-qr .nav-bawah-ikon { width: 56px; height: 56px; margin-top: -30px; border: 4px solid var(--bg); box-sizing: content-box; background: #E4570F; color: #fff; font-size: 24px; }
+            .nav-bawah-item.is-qr:hover .nav-bawah-ikon, .nav-bawah-item.is-qr:active .nav-bawah-ikon { background: #C74A0B; }
+            /* Sembunyikan saat mengetik supaya tidak menutupi isian di atas papan tik */
+            @supports selector(:has(a)) {
+                body:has(:is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="button"], [type="submit"]), textarea):focus) .nav-bawah { display: none; }
+            }
+        }
+
         @media (max-width: 767.98px) {
             .topbar, main.page { padding-left: 16px; padding-right: 16px; }
-            main.page { padding-top: 20px; padding-bottom: 40px; }
+            main.page { padding-top: 18px; }
+            .page-head { margin-bottom: 18px; }
             .page-head h1 { font-size: 1.35rem; }
             .topbar-inner { gap: 8px; }
             .topbar-kanan { gap: 2px; }
@@ -351,7 +377,7 @@
         }
 
         @media print {
-            .sidebar, .sidebar-backdrop, .topbar, .page-aksi, .toolbar, .skip-link, .no-print { display: none !important; }
+            .sidebar, .sidebar-backdrop, .topbar, .nav-bawah, .page-aksi, .toolbar, .skip-link, .no-print { display: none !important; }
             .content-wrap { margin: 0; }
             main.page { padding: 0; }
             body { background: #fff; }
@@ -367,6 +393,10 @@
     $authUser  = auth()->user();
     $userName  = $authUser->name ?? $roleLabel;
     $notifUrl  = in_array($roleKey, ['dosen', 'mahasiswa'], true) ? route($roleKey . '.notifikasi.index') : null;
+
+    // Pengajuan izin yang menunggu dosen ini, untuk lencana di sidebar dan navigasi bawah
+    $idDosenIzin = $roleKey === 'dosen' ? \App\Models\Dosen::where('user_id', auth()->id())->value('id') : null;
+    $jumlahIzin  = $idDosenIzin ? \App\Models\Perizinan::where('dosen_id', $idDosenIzin)->where('status', 'pending')->count() : 0;
 
     // Pencarian data yang memang didukung controller, selain pencarian menu
     $cariData = match ($roleKey) {
@@ -397,7 +427,7 @@
         </button>
 
         <nav class="sidebar-nav" id="sidebarNav" aria-label="Menu utama">
-            @includeIf('partials.menu.' . $roleKey)
+            @includeIf('partials.menu.' . $roleKey, ['jumlahIzin' => $jumlahIzin])
         </nav>
 
         <form action="{{ route('logout') }}" method="POST" class="sidebar-foot form-logout">
@@ -413,11 +443,6 @@
         <header class="topbar">
             <div class="topbar-inner">
                 <div class="topbar-kiri">
-                    <button class="icon-action d-lg-none" id="btn-menu" type="button"
-                            aria-label="Buka menu" aria-controls="sidebar" aria-expanded="false" onclick="toggleSidebar()">
-                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-                    </button>
-
                     <button class="icon-action d-none d-lg-inline-grid" id="btn-navbar" type="button"
                             title="Kecilkan navbar (Ctrl+B)" aria-label="Kecilkan navbar" aria-controls="sidebar" aria-expanded="true">
                         <i class="bi bi-layout-sidebar" aria-hidden="true"></i>
@@ -513,6 +538,8 @@
             @yield('content')
         </main>
     </div>
+
+    @include('partials.nav-bawah', ['peran' => $roleKey, 'jumlahIzin' => $jumlahIzin])
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>

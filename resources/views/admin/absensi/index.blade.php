@@ -30,7 +30,7 @@
         @endif
     @else
         <div class="table-responsive">
-            <table class="table table-stack">
+            <table class="table table-stack kolom-2">
                 <thead><tr><th>Tanggal</th><th>Mata kuliah</th><th>Dosen pengampu</th><th>Pertemuan</th><th class="angka">Hadir</th><th class="angka">Tercatat</th><th>Sesi</th></tr></thead>
                 <tbody>
                     @foreach($sesis as $s)

@@ -19,7 +19,7 @@
         @endif
     @else
         <div class="table-responsive">
-            <table class="table table-stack">
+            <table class="table table-stack kolom-3">
                 <thead><tr><th>Mata kuliah</th><th>SKS</th><th>Semester</th><th>Program studi</th><th>Dosen pengampu</th><th><span class="visually-hidden">Aksi</span></th></tr></thead>
                 <tbody>
                     @foreach($mataKuliahs as $mk)

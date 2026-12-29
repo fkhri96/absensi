@@ -19,7 +19,7 @@
         @endif
     @else
         <div class="table-responsive">
-            <table class="table table-stack">
+            <table class="table table-stack kolom-3">
                 <thead><tr><th>Dosen</th><th>NIDN</th><th>Fakultas</th><th>Jabatan</th><th><span class="visually-hidden">Aksi</span></th></tr></thead>
                 <tbody>
                     @foreach($dosens as $d)

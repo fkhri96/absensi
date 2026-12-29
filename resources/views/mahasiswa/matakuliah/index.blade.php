@@ -11,7 +11,7 @@
         @include('partials.form.kosong', ['ikon' => 'bi-journal-bookmark', 'judul' => 'Belum ada mata kuliah', 'isi' => 'Mata kuliah muncul setelah admin kampus menambahkannya ke program studimu.'])
     @else
         <div class="table-responsive">
-            <table class="table table-stack">
+            <table class="table table-stack kolom-2">
                 <thead><tr><th>Mata kuliah</th><th>Dosen</th><th>Semester</th><th class="angka">SKS</th></tr></thead>
                 <tbody>
                     @foreach($mataKuliahs as $mk)

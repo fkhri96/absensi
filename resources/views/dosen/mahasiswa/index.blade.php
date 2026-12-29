@@ -10,7 +10,7 @@
         @include('partials.form.kosong', ['ikon' => 'bi-people', 'judul' => 'Belum ada mahasiswa', 'isi' => 'Daftar ini terisi setelah admin mendaftarkan mahasiswa di program studi mata kuliahmu.'])
     @else
         <div class="table-responsive">
-            <table class="table table-stack">
+            <table class="table table-stack kolom-3">
                 <thead><tr><th>Mahasiswa</th><th>NIM</th><th>Program studi</th><th>Angkatan</th><th><span class="visually-hidden">Kontak</span></th></tr></thead>
                 <tbody>
                     @foreach($mahasiswas as $m)
