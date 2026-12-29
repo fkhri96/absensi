@@ -1,5 +1,5 @@
 {{--
-    Komponen bersama untuk semua halaman setelah login (design.md bagian 5).
+    Komponen bersama untuk semua halaman setelah login.
     Warna selalu diambil dari partials/tokens, jangan tulis hex baru di sini.
 --}}
 <style>

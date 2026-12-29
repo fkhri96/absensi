@@ -1,5 +1,5 @@
 {{--
-    Token desain dari design.md (bagian 3.2). Dipakai bersama oleh layouts/app,
+    Token desain. Dipakai bersama oleh layouts/app,
     layouts/auth, dan welcome supaya warna cukup diubah di satu tempat.
 --}}
 <link rel="preconnect" href="https://fonts.googleapis.com">

@@ -1,6 +1,6 @@
 @include('partials.hero')
 {{--
-    Gaya khusus dashboard. Palet dan komponen dari design.md 5.4 sampai 5.7.
+    Gaya khusus dashboard. Palet dari partials/tokens.
     Kartu sapaan ada di partials/hero.
 --}}
 <style>
