@@ -1,45 +1,33 @@
 @extends('layouts.app')
 
-@section('content')
-<div class="container">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h3>Manajemen Fakultas</h3>
-        <div>
-            <a href="{{ route('admin.prodi.index') }}" class="btn btn-outline-primary me-1">Kelola Prodi</a>
-            <a href="{{ route('admin.fakultas.create') }}" class="btn btn-primary">+ Tambah Fakultas</a>
-        </div>
-    </div>
+@section('title', 'Fakultas')
+@section('page_title', 'Fakultas')
+@section('page_subtitle', $fakultasList->count() . ' fakultas terdaftar')
+@section('page_actions')
+    <a href="{{ route('admin.fakultas.create') }}" class="btn-brand"><i class="bi bi-plus-lg" aria-hidden="true"></i> Tambah fakultas</a>
+@endsection
 
-    <table class="table table-bordered table-striped">
-        <thead>
-            <tr>
-                <th>Kode</th>
-                <th>Nama Fakultas</th>
-                <th>Dekan</th>
-                <th>Jumlah Prodi</th>
-                <th width="18%">Aksi</th>
-            </tr>
-        </thead>
-        <tbody>
-            @forelse($fakultasList as $fak)
-            <tr>
-                <td>{{ $fak->kode_fakultas }}</td>
-                <td>{{ $fak->nama_fakultas }}</td>
-                <td>{{ $fak->dekan ?? '-' }}</td>
-                <td><span class="badge bg-info">{{ $fak->prodis_count }} Prodi</span></td>
-                <td>
-                    <a href="{{ route('admin.fakultas.edit', $fak->id) }}" class="btn btn-sm btn-warning">Edit</a>
-                    <form action="{{ route('admin.fakultas.destroy', $fak->id) }}" method="POST" class="d-inline form-hapus">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
-                    </form>
-                </td>
-            </tr>
-            @empty
-            <tr><td colspan="5" class="text-center">Belum ada data fakultas.</td></tr>
-            @endforelse
-        </tbody>
-    </table>
-</div>
+@section('content')
+<section class="ui-card">
+    @if($fakultasList->isEmpty())
+        @include('partials.form.kosong', ['ikon' => 'bi-building', 'judul' => 'Belum ada fakultas', 'isi' => 'Fakultas dibutuhkan sebelum program studi dan mata kuliah bisa dibuat.', 'tautan' => [route('admin.fakultas.create'), 'Tambah fakultas pertama']])
+    @else
+        <div class="table-responsive">
+            <table class="table table-stack">
+                <thead><tr><th>Kode</th><th>Nama fakultas</th><th>Dekan</th><th class="angka">Program studi</th><th><span class="visually-hidden">Aksi</span></th></tr></thead>
+                <tbody>
+                    @foreach($fakultasList as $f)
+                        <tr>
+                            <td data-label="Kode"><span class="tag">{{ $f->kode_fakultas }}</span></td>
+                            <td data-label="Nama"><strong>{{ $f->nama_fakultas }}</strong></td>
+                            <td data-label="Dekan">{{ $f->dekan ?: '-' }}</td>
+                            <td data-label="Program studi" class="angka">{{ $f->prodis_count }}</td>
+                            <td>@include('partials.form.aksi-baris', ['rute' => 'admin.fakultas', 'id' => $f->id, 'namaData' => $f->nama_fakultas, 'catatan' => 'Program studi, mata kuliah, jadwal, dan absensi di bawahnya ikut terhapus.'])</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    @endif
+</section>
 @endsection

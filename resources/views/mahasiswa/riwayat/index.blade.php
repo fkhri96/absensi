@@ -1,59 +1,39 @@
 @extends('layouts.app')
 
-@section('title', 'Riwayat Absensi | Absensi Kampus')
-@section('page_title', 'Riwayat Kehadiran Mahasiswa')
+@section('title', 'Riwayat Absensi')
+@section('page_title', 'Riwayat absensi')
+@section('page_subtitle', 'Semua catatan kehadiranmu, terbaru di atas.')
 @section('role', 'mahasiswa')
 
+@if($absensis->isNotEmpty())
+@section('page_actions')
+    <a href="{{ route('mahasiswa.laporan.cetak') }}" target="_blank" rel="noopener" class="btn-soft"><i class="bi bi-printer" aria-hidden="true"></i> Cetak rekap</a>
+@endsection
+@endif
+
 @section('content')
-<div class="container-fluid px-0">
-
-    <div class="panel p-4 shadow-sm">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <div>
-                <h5 class="fw-bold mb-1">Riwayat Kehadiran Perkuliahan</h5>
-                <p class="text-muted small mb-0">Daftar lengkap rekam jejak kehadiran presensi Anda.</p>
-            </div>
-            <a href="{{ route('mahasiswa.laporan.cetak') }}" target="_blank" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1">
-                <i class="bi bi-file-pdf"></i> Unduh Rekap PDF
-            </a>
-        </div>
-
+@php $namaStatus = ['hadir' => 'Hadir', 'izin' => 'Izin', 'sakit' => 'Sakit', 'alpha' => 'Alpa']; @endphp
+<section class="ui-card" aria-label="Riwayat absensi">
+    @if($absensis->isEmpty())
+        @include('partials.form.kosong', ['ikon' => 'bi-clock-history', 'judul' => 'Belum ada riwayat', 'isi' => 'Kehadiran pertamamu tercatat di sini setelah scan QR di kelas.', 'tautan' => [route('mahasiswa.absensi.index'), 'Buka halaman scan']])
+    @else
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th>No</th>
-                        <th>Mata Kuliah</th>
-                        <th>Pertemuan</th>
-                        <th>Waktu Presensi</th>
-                        <th class="text-center">Status</th>
-                    </tr>
-                </thead>
+            <table class="table table-stack">
+                <thead><tr><th>Mata kuliah</th><th>Pertemuan</th><th>Tanggal kuliah</th><th>Dicatat</th><th>Status</th></tr></thead>
                 <tbody>
-                    @forelse($absensis ?? [] as $index => $absen)
+                    @foreach($absensis as $a)
                         <tr>
-                            <td>{{ $index + 1 }}</td>
-                            <td class="fw-semibold">{{ $absen->sesiAbsensi->jadwal->mataKuliah->nama_mk ?? '-' }}</td>
-                            <td>Pertemuan ke-{{ $absen->sesiAbsensi->pertemuan_ke ?? '-' }}</td>
-                            <td>{{ $absen->created_at ? $absen->created_at->format('d/m/Y H:i') : '-' }}</td>
-                            <td class="text-center">
-                                <span class="badge bg-success bg-opacity-10 text-success text-uppercase px-2">
-                                    {{ $absen->status }}
-                                </span>
-                            </td>
+                            <td><strong>{{ $a->sesiAbsensi->jadwal->mataKuliah->nama_mk ?? 'Mata kuliah' }}</strong></td>
+                            <td data-label="Pertemuan">Ke-{{ $a->sesiAbsensi->pertemuan_ke ?? '-' }}</td>
+                            <td data-label="Tanggal kuliah">{{ $a->sesiAbsensi?->tanggal ? \Carbon\Carbon::parse($a->sesiAbsensi->tanggal)->translatedFormat('d M Y') : '-' }}</td>
+                            <td data-label="Dicatat">{{ $a->created_at?->translatedFormat('d M Y, H:i') ?? '-' }}</td>
+                            <td data-label="Status"><span class="status-pill s-{{ $a->status }}">{{ $namaStatus[$a->status] ?? ucfirst($a->status) }}</span></td>
                         </tr>
-                    @empty
-                        <tr>
-                            <td colspan="5" class="text-center py-4 text-muted">
-                                <i class="bi bi-clock-history fs-3 d-block mb-2"></i>
-                                Belum ada riwayat kehadiran yang tercatat.
-                            </td>
-                        </tr>
-                    @endforelse
+                    @endforeach
                 </tbody>
             </table>
         </div>
-    </div>
-
-</div>
+        <div class="halaman">{{ $absensis->links() }}</div>
+    @endif
+</section>
 @endsection

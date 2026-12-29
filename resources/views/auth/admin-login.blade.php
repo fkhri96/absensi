@@ -1,18 +1,19 @@
 @extends('layouts.auth')
 
-@section('title', 'Login Admin - Absensi Kampus')
-@section('accent', 'blue')
-@section('brand_title', 'Kendalikan data akademik dalam satu panel.')
-@section('brand_lead', 'Kelola master data, jadwal, QR Code presensi, dan unduh laporan kehadiran kapan saja.')
+@section('title', 'Login admin')
+@section('brand_title', 'Data akademik diatur dari satu panel.')
+@section('brand_lead', 'Kelola data master, jadwal, radius kampus, dan laporan kehadiran.')
+@section('langkah')
+    <li>Siapkan prodi, dosen, dan mahasiswa</li>
+    <li>Atur mata kuliah beserta jadwalnya</li>
+    <li>Pantau kehadiran lewat laporan</li>
+@endsection
 
 @section('content')
     @include('partials.login-form', [
-        'icon'             => 'bi-shield-lock-fill',
-        'title'            => 'Login Admin',
-        'subtitle'         => 'Masuk ke panel administrator',
+        'title'            => 'Masuk sebagai admin',
+        'subtitle'         => 'Untuk pengelola data kampus.',
         'action'           => route('admin.login.process'),
-        'emailLabel'       => 'Email Admin',
         'emailPlaceholder' => 'admin@kampus.ac.id',
-        'button'           => 'Masuk sebagai Admin',
     ])
 @endsection

@@ -17,7 +17,7 @@ class PengaturanQrController extends Controller
     public function update(Request $request)
     {
         $request->validate([
-            'durasi_qr'        => 'required|integer|min:10|max:7200',
+            'durasi_qr'        => 'nullable|integer|min:10|max:7200',
             'refresh_otomatis' => 'nullable|boolean',
             'wajib_lokasi'     => 'nullable|boolean',
             'latitude'         => 'nullable|numeric|between:-90,90',

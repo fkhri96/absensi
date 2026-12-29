@@ -10,11 +10,19 @@ use Illuminate\Http\Request;
 
 class AbsensiController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $sesis = SesiAbsensi::with(['jadwal.mataKuliah.dosen.user', 'jadwal.mataKuliah.prodi', 'absensis'])
+        $sesis = SesiAbsensi::with(['jadwal.mataKuliah.dosen.user', 'jadwal.mataKuliah.prodi'])
+            ->withCount(['absensis', 'absensis as hadir_count' => fn ($q) => $q->where('status', 'hadir')])
+            ->when($request->search, function ($q, $cari) {
+                $q->whereHas('jadwal.mataKuliah', fn ($mk) => $mk
+                    ->where('nama_mk', 'like', "%{$cari}%")
+                    ->orWhereHas('dosen.user', fn ($u) => $u->where('name', 'like', "%{$cari}%")));
+            })
+            ->when($request->tanggal, fn ($q, $tanggal) => $q->whereDate('tanggal', $tanggal))
             ->latest()
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
         $absensis = Absensi::with(['mahasiswa.user', 'mahasiswa.prodi', 'sesiAbsensi.jadwal.mataKuliah'])
             ->latest()

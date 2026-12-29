@@ -1,47 +1,34 @@
 @extends('layouts.app')
 
-@section('content')
-<div class="container">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h3>Manajemen Program Studi</h3>
-        <div>
-            <a href="{{ route('admin.fakultas.index') }}" class="btn btn-outline-secondary me-1">Data Fakultas</a>
-            <a href="{{ route('admin.prodi.create') }}" class="btn btn-primary">+ Tambah Prodi</a>
-        </div>
-    </div>
+@section('title', 'Program Studi')
+@section('page_title', 'Program studi')
+@section('page_subtitle', $prodis->count() . ' program studi terdaftar')
+@section('page_actions')
+    <a href="{{ route('admin.prodi.create') }}" class="btn-brand"><i class="bi bi-plus-lg" aria-hidden="true"></i> Tambah program studi</a>
+@endsection
 
-    <table class="table table-bordered table-striped">
-        <thead>
-            <tr>
-                <th>Kode</th>
-                <th>Program Studi</th>
-                <th>Jenjang</th>
-                <th>Fakultas</th>
-                <th>Kaprodi</th>
-                <th width="18%">Aksi</th>
-            </tr>
-        </thead>
-        <tbody>
-            @forelse($prodis as $prodi)
-            <tr>
-                <td>{{ $prodi->kode_prodi }}</td>
-                <td>{{ $prodi->nama_prodi }}</td>
-                <td><span class="badge bg-secondary">{{ $prodi->jenjang }}</span></td>
-                <td>{{ $prodi->fakultas->nama_fakultas ?? '-' }}</td>
-                <td>{{ $prodi->kaprodi ?? '-' }}</td>
-                <td>
-                    <a href="{{ route('admin.prodi.edit', $prodi->id) }}" class="btn btn-sm btn-warning">Edit</a>
-                    <form action="{{ route('admin.prodi.destroy', $prodi->id) }}" method="POST" class="d-inline form-hapus">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
-                    </form>
-                </td>
-            </tr>
-            @empty
-            <tr><td colspan="6" class="text-center">Belum ada data program studi.</td></tr>
-            @endforelse
-        </tbody>
-    </table>
-</div>
+@section('content')
+<section class="ui-card">
+    @if($prodis->isEmpty())
+        @include('partials.form.kosong', ['ikon' => 'bi-diagram-3', 'judul' => 'Belum ada program studi', 'isi' => 'Program studi menentukan mata kuliah dan sesi presensi yang bisa diikuti mahasiswa.', 'tautan' => [route('admin.prodi.create'), 'Tambah program studi pertama']])
+    @else
+        <div class="table-responsive">
+            <table class="table table-stack">
+                <thead><tr><th>Kode</th><th>Program studi</th><th>Jenjang</th><th>Fakultas</th><th>Kaprodi</th><th><span class="visually-hidden">Aksi</span></th></tr></thead>
+                <tbody>
+                    @foreach($prodis as $p)
+                        <tr>
+                            <td data-label="Kode"><span class="tag">{{ $p->kode_prodi }}</span></td>
+                            <td data-label="Nama"><strong>{{ $p->nama_prodi }}</strong></td>
+                            <td data-label="Jenjang">{{ $p->jenjang }}</td>
+                            <td data-label="Fakultas">{{ $p->fakultas->nama_fakultas ?? '-' }}</td>
+                            <td data-label="Kaprodi">{{ $p->kaprodi ?: '-' }}</td>
+                            <td>@include('partials.form.aksi-baris', ['rute' => 'admin.prodi', 'id' => $p->id, 'namaData' => $p->nama_prodi, 'catatan' => 'Mata kuliah, jadwal, dan absensi di bawahnya ikut terhapus.'])</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    @endif
+</section>
 @endsection

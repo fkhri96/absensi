@@ -1,48 +1,12 @@
-<div class="row">
-    <div class="col-md-6 mb-3">
-        <label class="form-label">NIM</label>
-        <input type="text" name="nim" value="{{ old('nim', $mahasiswa->nim ?? '') }}" class="form-control" required>
-    </div>
-    <div class="col-md-6 mb-3">
-        <label class="form-label">Nama Lengkap</label>
-        <input type="text" name="name" value="{{ old('name', $mahasiswa->user->name ?? '') }}" class="form-control" required>
-    </div>
-    <div class="col-md-6 mb-3">
-        <label class="form-label">Email Login</label>
-        <input type="email" name="email" value="{{ old('email', $mahasiswa->user->email ?? '') }}" class="form-control" required>
-    </div>
-    <div class="col-md-6 mb-3">
-        <label class="form-label">Password {{ isset($mahasiswa) ? '(Kosongkan jika tidak diubah)' : '' }}</label>
-        <input type="password" name="password" class="form-control" {{ isset($mahasiswa) ? '' : 'required' }}>
-    </div>
-    <div class="col-md-4 mb-3">
-        <label class="form-label">Program Studi</label>
-        <select name="prodi_id" class="form-select">
-            <option value="">-- Pilih Prodi (Opsional) --</option>
-            @foreach($prodis as $prodi)
-                <option value="{{ $prodi->id }}" {{ old('prodi_id', $mahasiswa->prodi_id ?? '') == $prodi->id ? 'selected' : '' }}>
-                    {{ $prodi->nama_prodi }} ({{ $prodi->jenjang }})
-                </option>
-            @endforeach
-        </select>
-    </div>
-    <div class="col-md-4 mb-3">
-        <label class="form-label">Angkatan</label>
-        <input type="number" name="angkatan" value="{{ old('angkatan', $mahasiswa->angkatan ?? date('Y')) }}" class="form-control" required>
-    </div>
-    <div class="col-md-4 mb-3">
-        <label class="form-label">Jenis Kelamin</label>
-        <select name="jenis_kelamin" class="form-select" required>
-            <option value="L" {{ old('jenis_kelamin', $mahasiswa->jenis_kelamin ?? '') == 'L' ? 'selected' : '' }}>Laki-laki</option>
-            <option value="P" {{ old('jenis_kelamin', $mahasiswa->jenis_kelamin ?? '') == 'P' ? 'selected' : '' }}>Perempuan</option>
-        </select>
-    </div>
-    <div class="col-md-6 mb-3">
-        <label class="form-label">No. HP</label>
-        <input type="text" name="no_hp" value="{{ old('no_hp', $mahasiswa->no_hp ?? '') }}" class="form-control">
-    </div>
-    <div class="col-md-6 mb-3">
-        <label class="form-label">Alamat</label>
-        <input type="text" name="alamat" value="{{ old('alamat', $mahasiswa->alamat ?? '') }}" class="form-control">
-    </div>
+@php $ubah = isset($mahasiswa); @endphp
+<div class="form-grid">
+    @include('partials.form.input', ['nama' => 'name', 'label' => 'Nama lengkap', 'nilai' => $mahasiswa->user->name ?? '', 'wajib' => true, 'penuh' => true])
+    @include('partials.form.input', ['nama' => 'nim', 'label' => 'NIM', 'nilai' => $mahasiswa->nim ?? '', 'wajib' => true])
+    @include('partials.form.input', ['nama' => 'angkatan', 'label' => 'Angkatan', 'jenis' => 'number', 'nilai' => $mahasiswa->angkatan ?? date('Y'), 'wajib' => true, 'atribut' => 'min="1900" max="2100" inputmode="numeric"'])
+    @include('partials.form.input', ['nama' => 'email', 'label' => 'Email untuk masuk', 'jenis' => 'email', 'nilai' => $mahasiswa->user->email ?? '', 'wajib' => true, 'atribut' => 'autocomplete="off"'])
+    @include('partials.form.input', ['nama' => 'password', 'label' => $ubah ? 'Kata sandi baru' : 'Kata sandi', 'jenis' => 'password', 'wajib' => !$ubah, 'bantu' => $ubah ? 'Kosongkan bila tidak ingin mengganti kata sandi.' : 'Minimal 6 karakter.', 'atribut' => 'minlength="6" autocomplete="new-password"'])
+    @include('partials.form.pilih', ['nama' => 'prodi_id', 'label' => 'Program studi', 'opsi' => $prodis->mapWithKeys(fn ($p) => [$p->id => $p->nama_prodi . ' (' . $p->jenjang . ')']), 'nilai' => $mahasiswa->prodi_id ?? '', 'kosong' => 'Belum ditentukan'])
+    @include('partials.form.pilih', ['nama' => 'jenis_kelamin', 'label' => 'Jenis kelamin', 'opsi' => ['L' => 'Laki-laki', 'P' => 'Perempuan'], 'nilai' => $mahasiswa->jenis_kelamin ?? '', 'wajib' => true])
+    @include('partials.form.input', ['nama' => 'no_hp', 'label' => 'No. HP', 'jenis' => 'tel', 'nilai' => $mahasiswa->no_hp ?? '', 'atribut' => 'maxlength="20"'])
+    @include('partials.form.input', ['nama' => 'alamat', 'label' => 'Alamat', 'nilai' => $mahasiswa->alamat ?? ''])
 </div>

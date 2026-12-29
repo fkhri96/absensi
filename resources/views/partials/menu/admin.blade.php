@@ -1,57 +1,11 @@
-<ul class="nav flex-column gap-1">
-    <li class="nav-item">
-        <a href="{{ route('admin.dashboard') }}" class="nav-link {{ request()->routeIs('admin.dashboard') ? 'active fw-bold' : '' }}">
-            1. Dashboard Admin
-        </a>
-    </li>
-    <li class="nav-item">
-        <a href="{{ route('admin.mahasiswa.index') }}" class="nav-link {{ request()->routeIs('admin.mahasiswa.*') ? 'active fw-bold' : '' }}">
-            2. Manajemen Mahasiswa
-        </a>
-    </li>
-    <li class="nav-item">
-        <a href="{{ route('admin.dosen.index') }}" class="nav-link {{ request()->routeIs('admin.dosen.*') ? 'active fw-bold' : '' }}">
-            3. Manajemen Dosen
-        </a>
-    </li>
-    <li class="nav-item">
-        <a href="{{ route('admin.matakuliah.index') }}" class="nav-link {{ request()->routeIs('admin.matakuliah.*') ? 'active fw-bold' : '' }}">
-            4. Manajemen Mata Kuliah
-        </a>
-    </li>
-    <li class="nav-item">
-        <a href="{{ route('admin.fakultas.index') }}" class="nav-link {{ request()->routeIs('admin.fakultas.*') ? 'active fw-bold' : '' }}">
-            5a. Manajemen Fakultas
-        </a>
-    </li>
-    <li class="nav-item">
-        <a href="{{ route('admin.prodi.index') }}" class="nav-link {{ request()->routeIs('admin.prodi.*') ? 'active fw-bold' : '' }}">
-            5b. Manajemen Prodi
-        </a>
-    </li>
-    <li class="nav-item">
-        <a href="{{ route('admin.jadwal.index') }}" class="nav-link {{ request()->routeIs('admin.jadwal.*') ? 'active fw-bold' : '' }}">
-            6. Manajemen Jadwal
-        </a>
-    </li>
-    <li class="nav-item">
-        <a href="{{ route('admin.absensi.index') }}" class="nav-link {{ request()->routeIs('admin.absensi.*') ? 'active fw-bold' : '' }}">
-            7. Manajemen Absensi
-        </a>
-    </li>
-    <li class="nav-item">
-        <a href="{{ route('admin.laporan.index') }}" class="nav-link {{ request()->routeIs('admin.laporan.*') ? 'active fw-bold' : '' }}">
-            8. Laporan Absensi
-        </a>
-    </li>
-    <li class="nav-item">
-        <a href="{{ route('admin.qr.index') }}" class="nav-link {{ request()->routeIs('admin.qr.*') ? 'active fw-bold' : '' }}">
-            9. Pengaturan QR Code
-        </a>
-    </li>
-    <li class="nav-item">
-        <a href="{{ route('admin.sistem.index') }}" class="nav-link {{ request()->routeIs('admin.sistem.*') ? 'active fw-bold' : '' }}">
-            10. Pengaturan Sistem
-        </a>
-    </li>
-</ul>
+@include('partials.menu.item', ['rute' => 'admin.dashboard', 'ikon' => 'bi-grid-1x2', 'nama' => 'Dashboard'])
+@include('partials.menu.item', ['rute' => 'admin.fakultas.index', 'pola' => 'admin.fakultas.*', 'ikon' => 'bi-building', 'nama' => 'Fakultas'])
+@include('partials.menu.item', ['rute' => 'admin.prodi.index', 'pola' => 'admin.prodi.*', 'ikon' => 'bi-diagram-3', 'nama' => 'Program Studi'])
+@include('partials.menu.item', ['rute' => 'admin.dosen.index', 'pola' => 'admin.dosen.*', 'ikon' => 'bi-person-workspace', 'nama' => 'Dosen'])
+@include('partials.menu.item', ['rute' => 'admin.mahasiswa.index', 'pola' => 'admin.mahasiswa.*', 'ikon' => 'bi-people', 'nama' => 'Mahasiswa'])
+@include('partials.menu.item', ['rute' => 'admin.matakuliah.index', 'pola' => 'admin.matakuliah.*', 'ikon' => 'bi-journal-bookmark', 'nama' => 'Mata Kuliah'])
+@include('partials.menu.item', ['rute' => 'admin.jadwal.index', 'pola' => 'admin.jadwal.*', 'ikon' => 'bi-calendar3', 'nama' => 'Jadwal'])
+@include('partials.menu.item', ['rute' => 'admin.absensi.index', 'pola' => 'admin.absensi.*', 'ikon' => 'bi-clipboard-check', 'nama' => 'Data Absensi'])
+@include('partials.menu.item', ['rute' => 'admin.laporan.index', 'pola' => 'admin.laporan.*', 'ikon' => 'bi-bar-chart', 'nama' => 'Laporan'])
+@include('partials.menu.item', ['rute' => 'admin.qr.index', 'pola' => 'admin.qr.*', 'ikon' => 'bi-qr-code', 'nama' => 'Pengaturan QR'])
+@include('partials.menu.item', ['rute' => 'admin.sistem.index', 'pola' => 'admin.sistem.*', 'ikon' => 'bi-gear', 'nama' => 'Pengaturan Sistem'])

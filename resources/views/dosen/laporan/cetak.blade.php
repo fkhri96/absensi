@@ -2,43 +2,33 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Cetak Laporan Absensi</title>
-    <style>
-        body { font-family: sans-serif; font-size: 12px; color: #111; }
-        .header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #333; padding-bottom: 10px; }
-        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
-        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-        th { background: #f4f4f4; }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rekap kehadiran perkuliahan</title>
+    @include('partials.gaya-cetak')
 </head>
 <body onload="window.print()">
-    <div class="header">
-        <h3>LAPORAN REKAPITULASI KEHADIRAN PERKULIAHAN</h3>
-        <p>Sistem Absensi Kampus • Dicetak pada: {{ now()->translatedFormat('d F Y H:i') }}</p>
-    </div>
-
+    <header>
+        <h1>Rekap kehadiran perkuliahan</h1>
+        <p>{{ $mataKuliah ? $mataKuliah->nama_mk . ' (' . $mataKuliah->kode_mk . ')' : 'Semua mata kuliah yang diampu' }}</p>
+        <p>Dosen: {{ auth()->user()->name }}. Dicetak {{ now()->translatedFormat('d F Y, H:i') }} WIB.</p>
+    </header>
     <table>
-        <thead>
-            <tr>
-                <th>No</th>
-                <th>Tanggal</th>
-                <th>Mata Kuliah</th>
-                <th>Pertemuan</th>
-                <th>Materi</th>
-                <th>Total Hadir</th>
-            </tr>
-        </thead>
+        <thead><tr><th>No</th><th>Tanggal</th><th>Mata kuliah</th><th>Pertemuan</th><th>Materi</th><th class="angka">Hadir</th><th class="angka">Izin / sakit</th><th class="angka">Alpa</th></tr></thead>
         <tbody>
-            @foreach($sesis as $i => $sesi)
-            <tr>
-                <td>{{ $i + 1 }}</td>
-                <td>{{ $sesi->tanggal }}</td>
-                <td>{{ $sesi->jadwal->mataKuliah->nama_mk ?? '-' }}</td>
-                <td>Ke-{{ $sesi->pertemuan_ke }}</td>
-                <td>{{ $sesi->materi ?? '-' }}</td>
-                <td>{{ $sesi->absensis->where('status', 'hadir')->count() }} Mahasiswa</td>
-            </tr>
-            @endforeach
+            @forelse($sesis as $i => $sesi)
+                <tr>
+                    <td>{{ $i + 1 }}</td>
+                    <td>{{ \Carbon\Carbon::parse($sesi->tanggal)->translatedFormat('d M Y') }}</td>
+                    <td>{{ $sesi->jadwal->mataKuliah->nama_mk ?? '-' }}</td>
+                    <td>Ke-{{ $sesi->pertemuan_ke }}</td>
+                    <td>{{ $sesi->materi ?: '-' }}</td>
+                    <td class="angka">{{ $sesi->absensis->where('status', 'hadir')->count() }}</td>
+                    <td class="angka">{{ $sesi->absensis->whereIn('status', ['izin', 'sakit'])->count() }}</td>
+                    <td class="angka">{{ $sesi->absensis->where('status', 'alpha')->count() }}</td>
+                </tr>
+            @empty
+                <tr><td colspan="8">Belum ada pertemuan yang tercatat.</td></tr>
+            @endforelse
         </tbody>
     </table>
 </body>

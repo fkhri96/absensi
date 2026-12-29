@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Absensi;
 use App\Models\Mahasiswa;
 use App\Models\SesiAbsensi;
+use App\Services\PengaturanSistem;
+use App\Services\RekapKehadiran;
 use Illuminate\Http\Request;
 
 class AbsensiController extends Controller
@@ -110,16 +112,32 @@ class AbsensiController extends Controller
 
     public function statistik()
     {
-        $user = auth()->user();
-        $mahasiswa = Mahasiswa::where('user_id', $user->id)->first();
-        $absensis = $mahasiswa ? Absensi::where('mahasiswa_id', $mahasiswa->id)->get() : collect();
+        $mahasiswa = Mahasiswa::where('user_id', auth()->id())->first();
+        $rekap     = $mahasiswa ? RekapKehadiran::mahasiswa($mahasiswa) : collect();
 
-        $hadir = $absensis->where('status', 'hadir')->count();
-        $izin  = $absensis->where('status', 'izin')->count();
-        $sakit = $absensis->where('status', 'sakit')->count();
-        $alpa  = $absensis->where('status', 'alpa')->count();
+        // "kosong" adalah sesi yang sudah ditutup tanpa catatan kehadiran
+        $hitung = fn ($baris) => [
+            'sesi'   => $baris->count(),
+            'hadir'  => $baris->where('status', 'hadir')->count(),
+            'izin'   => $baris->where('status', 'izin')->count(),
+            'sakit'  => $baris->where('status', 'sakit')->count(),
+            'alpha'  => $baris->where('status', 'alpha')->count(),
+            'kosong' => $baris->whereNull('status')->count(),
+            'persen' => RekapKehadiran::persen($baris),
+        ];
 
-        return view('mahasiswa.statistik.index', compact('hadir', 'izin', 'sakit', 'alpa'));
+        return view('mahasiswa.statistik.index', [
+            'batas'         => PengaturanSistem::minimalKehadiran(),
+            'total'         => (object) $hitung($rekap),
+            'perMataKuliah' => $rekap
+                ->groupBy('mk_id')
+                ->map(fn ($baris) => (object) ($hitung($baris) + [
+                    'nama' => $baris->first()->nama_mk,
+                    'kode' => $baris->first()->kode_mk,
+                ]))
+                ->sortBy('persen')
+                ->values(),
+        ]);
     }
 
     public function cetakPdf()

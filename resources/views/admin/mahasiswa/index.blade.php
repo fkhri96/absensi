@@ -1,62 +1,45 @@
 @extends('layouts.app')
 
+@section('title', 'Mahasiswa')
+@section('page_title', 'Mahasiswa')
+@section('page_subtitle', $mahasiswas->total() . (request()->filled('search') ? ' mahasiswa cocok dengan pencarian' : ' mahasiswa terdaftar'))
+@section('page_actions')
+    <a href="{{ route('admin.mahasiswa.create') }}" class="btn-brand"><i class="bi bi-plus-lg" aria-hidden="true"></i> Tambah mahasiswa</a>
+@endsection
+
 @section('content')
-<div class="container">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h3>Manajemen Mahasiswa</h3>
-        <a href="{{ route('admin.mahasiswa.create') }}" class="btn btn-primary">+ Tambah Mahasiswa</a>
-    </div>
+<section class="ui-card">
+    @include('partials.form.cari', ['aksi' => route('admin.mahasiswa.index'), 'contoh' => 'Cari NIM, nama, atau email'])
 
-    <form action="{{ route('admin.mahasiswa.index') }}" method="GET" class="row g-2 mb-3">
-        <div class="col-md-4">
-            <input type="text" name="search" value="{{ request('search') }}" class="form-control" placeholder="Cari NIM, Nama, atau Email...">
+    @if($mahasiswas->isEmpty())
+        @if(request()->filled('search'))
+            @include('partials.form.kosong', ['ikon' => 'bi-search', 'judul' => 'Mahasiswa tidak ditemukan', 'isi' => 'Tidak ada NIM, nama, atau email yang memuat "' . request('search') . '". Periksa ejaannya atau hapus pencarian.'])
+        @else
+            @include('partials.form.kosong', ['ikon' => 'bi-people', 'judul' => 'Belum ada mahasiswa', 'isi' => 'Mahasiswa yang ditambahkan bisa langsung masuk dan mencatat kehadiran.', 'tautan' => [route('admin.mahasiswa.create'), 'Tambah mahasiswa pertama']])
+        @endif
+    @else
+        <div class="table-responsive">
+            <table class="table table-stack">
+                <thead><tr><th>Mahasiswa</th><th>NIM</th><th>Program studi</th><th>Angkatan</th><th><span class="visually-hidden">Aksi</span></th></tr></thead>
+                <tbody>
+                    @foreach($mahasiswas as $m)
+                        <tr>
+                            <td>
+                                <div class="identitas">
+                                    @include('partials.avatar', ['user' => $m->user, 'ukuran' => 40])
+                                    <div class="avatar-teks"><strong>{{ $m->user->name ?? '-' }}</strong><small>{{ $m->user->email ?? '' }}</small></div>
+                                </div>
+                            </td>
+                            <td data-label="NIM" class="kode">{{ $m->nim }}</td>
+                            <td data-label="Program studi">{{ $m->prodi->nama_prodi ?? 'Belum diatur' }}</td>
+                            <td data-label="Angkatan" class="kode">{{ $m->angkatan }}</td>
+                            <td>@include('partials.form.aksi-baris', ['rute' => 'admin.mahasiswa', 'id' => $m->id, 'namaData' => $m->user->name ?? $m->nim, 'catatan' => 'Akun, izin, dan seluruh catatan absensinya ikut terhapus.', 'detail' => true])</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
         </div>
-        <div class="col-auto">
-            <button type="submit" class="btn btn-secondary">Cari</button>
-            @if(request('search'))
-                <a href="{{ route('admin.mahasiswa.index') }}" class="btn btn-outline-secondary">Reset</a>
-            @endif
-        </div>
-    </form>
-
-    <div class="table-responsive">
-        <table class="table table-bordered table-striped">
-            <thead>
-                <tr>
-                    <th>NIM</th>
-                    <th>Nama Lengkap</th>
-                    <th>Email</th>
-                    <th>Program Studi</th>
-                    <th>Angkatan</th>
-                    <th width="22%">Aksi</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse($mahasiswas as $mhs)
-                <tr>
-                    <td>{{ $mhs->nim }}</td>
-                    <td>{{ $mhs->user->name }}</td>
-                    <td>{{ $mhs->user->email }}</td>
-                    <td>{{ $mhs->prodi->nama_prodi ?? 'Belum diatur' }}</td>
-                    <td>{{ $mhs->angkatan }}</td>
-                    <td>
-                        <a href="{{ route('admin.mahasiswa.show', $mhs->id) }}" class="btn btn-sm btn-info">Detail</a>
-                        <a href="{{ route('admin.mahasiswa.edit', $mhs->id) }}" class="btn btn-sm btn-warning">Edit</a>
-                        <form action="{{ route('admin.mahasiswa.destroy', $mhs->id) }}" method="POST" class="d-inline form-hapus">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
-                        </form>
-                    </td>
-                </tr>
-                @empty
-                <tr>
-                    <td colspan="6" class="text-center">Data mahasiswa tidak ditemukan.</td>
-                </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-    {{ $mahasiswas->links() }}
-</div>
+        <div class="halaman">{{ $mahasiswas->links() }}</div>
+    @endif
+</section>
 @endsection

@@ -1,60 +1,41 @@
 @extends('layouts.app')
 
+@section('title', 'Mata Kuliah')
+@section('page_title', 'Mata kuliah')
+@section('page_subtitle', $mataKuliahs->total() . (request()->filled('search') ? ' mata kuliah cocok dengan pencarian' : ' mata kuliah terdaftar'))
+@section('page_actions')
+    <a href="{{ route('admin.matakuliah.create') }}" class="btn-brand"><i class="bi bi-plus-lg" aria-hidden="true"></i> Tambah mata kuliah</a>
+@endsection
+
 @section('content')
-<div class="container">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h3>Manajemen Mata Kuliah</h3>
-        <a href="{{ route('admin.matakuliah.create') }}" class="btn btn-primary">+ Tambah Mata Kuliah</a>
-    </div>
+<section class="ui-card">
+    @include('partials.form.cari', ['aksi' => route('admin.matakuliah.index'), 'contoh' => 'Cari kode atau nama mata kuliah'])
 
-    @if(session('success'))
-        <div class="alert alert-success">{{ session('success') }}</div>
+    @if($mataKuliahs->isEmpty())
+        @if(request()->filled('search'))
+            @include('partials.form.kosong', ['ikon' => 'bi-search', 'judul' => 'Mata kuliah tidak ditemukan', 'isi' => 'Tidak ada kode atau nama yang memuat "' . request('search') . '". Periksa ejaannya atau hapus pencarian.'])
+        @else
+            @include('partials.form.kosong', ['ikon' => 'bi-journal-bookmark', 'judul' => 'Belum ada mata kuliah', 'isi' => 'Siapkan program studi dan dosen lebih dulu, lalu tambahkan mata kuliahnya.', 'tautan' => [route('admin.matakuliah.create'), 'Tambah mata kuliah pertama']])
+        @endif
+    @else
+        <div class="table-responsive">
+            <table class="table table-stack">
+                <thead><tr><th>Mata kuliah</th><th>SKS</th><th>Semester</th><th>Program studi</th><th>Dosen pengampu</th><th><span class="visually-hidden">Aksi</span></th></tr></thead>
+                <tbody>
+                    @foreach($mataKuliahs as $mk)
+                        <tr>
+                            <td><strong>{{ $mk->nama_mk }}</strong> <span class="subnama kode">{{ $mk->kode_mk }}</span></td>
+                            <td data-label="SKS" class="tnum">{{ $mk->sks }}</td>
+                            <td data-label="Semester" class="tnum">{{ $mk->semester }}</td>
+                            <td data-label="Program studi">{{ $mk->prodi->nama_prodi ?? '-' }}</td>
+                            <td data-label="Dosen">{{ $mk->dosen->user->name ?? '-' }}</td>
+                            <td>@include('partials.form.aksi-baris', ['rute' => 'admin.matakuliah', 'id' => $mk->id, 'namaData' => $mk->nama_mk, 'catatan' => 'Jadwal, sesi, dan absensinya ikut terhapus.'])</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+        <div class="halaman">{{ $mataKuliahs->links() }}</div>
     @endif
-
-    <form action="{{ route('admin.matakuliah.index') }}" method="GET" class="row g-2 mb-3">
-        <div class="col-md-4">
-            <input type="text" name="search" value="{{ request('search') }}" class="form-control" placeholder="Cari Kode atau Nama MK...">
-        </div>
-        <div class="col-auto">
-            <button type="submit" class="btn btn-secondary">Cari</button>
-        </div>
-    </form>
-
-    <table class="table table-bordered table-striped">
-        <thead>
-            <tr>
-                <th>Kode MK</th>
-                <th>Nama Mata Kuliah</th>
-                <th>SKS</th>
-                <th>Semester</th>
-                <th>Program Studi</th>
-                <th>Dosen Pengampu</th>
-                <th width="18%">Aksi</th>
-            </tr>
-        </thead>
-        <tbody>
-            @forelse($mataKuliahs as $mk)
-            <tr>
-                <td>{{ $mk->kode_mk }}</td>
-                <td>{{ $mk->nama_mk }}</td>
-                <td>{{ $mk->sks }} SKS</td>
-                <td>Semester {{ $mk->semester }}</td>
-                <td>{{ $mk->prodi->nama_prodi ?? '-' }}</td>
-                <td>{{ $mk->dosen->user->name ?? '-' }}</td>
-                <td>
-                    <a href="{{ route('admin.matakuliah.edit', $mk->id) }}" class="btn btn-sm btn-warning">Edit</a>
-                    <form action="{{ route('admin.matakuliah.destroy', $mk->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Hapus mata kuliah ini?')">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
-                    </form>
-                </td>
-            </tr>
-            @empty
-            <tr><td colspan="7" class="text-center">Belum ada data mata kuliah.</td></tr>
-            @endforelse
-        </tbody>
-    </table>
-    {{ $mataKuliahs->links() }}
-</div>
+</section>
 @endsection

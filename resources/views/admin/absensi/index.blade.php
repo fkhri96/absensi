@@ -1,82 +1,53 @@
 @extends('layouts.app')
 
-@section('title', 'Monitoring Absensi | Absensi Kampus')
-@section('page_title', 'Monitoring & Rekap Absensi')
-@section('role', 'admin')
+@section('title', 'Data Absensi')
+@section('page_title', 'Data absensi')
+@section('page_subtitle', 'Sesi presensi yang dibuka dosen beserta jumlah mahasiswa yang tercatat.')
 
 @section('content')
-<div class="container-fluid px-0">
-
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-        <div>
-            <h4 class="fw-bold mb-1">Monitoring Sesi & Kehadiran Kuliah</h4>
-            <p class="text-muted small mb-0">Pantau seluruh sesi perkuliahan yang dibuka dosen beserta jumlah kehadiran mahasiswa.</p>
+@php $menyaring = request()->filled('search') || request()->filled('tanggal'); @endphp
+<section class="ui-card">
+    <form action="{{ route('admin.absensi.index') }}" method="GET" class="toolbar">
+        <div class="isian isian-lebar">
+            <label for="search" class="form-label">Mata kuliah atau dosen</label>
+            <input type="search" id="search" name="search" value="{{ request('search') }}" class="form-control" placeholder="Ketik nama mata kuliah atau dosen">
         </div>
-    </div>
+        <div class="isian">
+            <label for="tanggal" class="form-label">Tanggal sesi</label>
+            <input type="date" id="tanggal" name="tanggal" value="{{ request('tanggal') }}" class="form-control">
+        </div>
+        <div class="tombol">
+            <button type="submit" class="btn-soft">Terapkan</button>
+            @if($menyaring)<a href="{{ route('admin.absensi.index') }}" class="btn-ghost">Hapus saringan</a>@endif
+        </div>
+    </form>
 
-    <div class="panel p-4 shadow-sm">
-        <!-- Filter Pencarian -->
-        <form action="{{ route('admin.absensi.index') }}" method="GET" class="row g-2 mb-4">
-            <div class="col-md-4">
-                <input type="text" name="search" value="{{ request('search') }}" class="form-control" placeholder="Cari mata kuliah atau nama dosen...">
-            </div>
-            <div class="col-md-3">
-                <input type="date" name="tanggal" value="{{ request('tanggal') }}" class="form-control">
-            </div>
-            <div class="col-auto">
-                <button type="submit" class="btn btn-brand">
-                    <i class="bi bi-funnel me-1"></i> Filter
-                </button>
-                @if(request('search') || request('tanggal'))
-                    <a href="{{ route('admin.absensi.index') }}" class="btn btn-ghost">Reset</a>
-                @endif
-            </div>
-        </form>
-
-        <!-- Tabel Rekap Sesi Absensi -->
+    @if($sesis->isEmpty())
+        @if($menyaring)
+            @include('partials.form.kosong', ['ikon' => 'bi-search', 'judul' => 'Tidak ada sesi yang cocok', 'isi' => 'Coba kata kunci lain atau kosongkan tanggalnya.'])
+        @else
+            @include('partials.form.kosong', ['ikon' => 'bi-clipboard-check', 'judul' => 'Belum ada sesi absensi', 'isi' => 'Sesi muncul di sini setelah dosen membuka QR atau mengisi absensi manual.'])
+        @endif
+    @else
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th>Tanggal</th>
-                        <th>Mata Kuliah</th>
-                        <th>Dosen Pengampu</th>
-                        <th>Pertemuan</th>
-                        <th>Jumlah Hadir</th>
-                        <th>Status Sesi</th>
-                    </tr>
-                </thead>
+            <table class="table table-stack">
+                <thead><tr><th>Tanggal</th><th>Mata kuliah</th><th>Dosen pengampu</th><th>Pertemuan</th><th class="angka">Hadir</th><th class="angka">Tercatat</th><th>Sesi</th></tr></thead>
                 <tbody>
-                    @forelse($sesis as $sesi)
-                    <tr>
-                        <td>{{ \Carbon\Carbon::parse($sesi->tanggal)->translatedFormat('d M Y') }}</td>
-                        <td class="fw-semibold">{{ $sesi->jadwal->mataKuliah->nama_mk ?? '-' }}</td>
-                        <td>{{ $sesi->jadwal->mataKuliah->dosen->user->name ?? '-' }}</td>
-                        <td>Ke-{{ $sesi->pertemuan_ke }}</td>
-                        <td>
-                            <span class="badge bg-info text-dark">{{ $sesi->absensis_count ?? 0 }} Mahasiswa</span>
-                        </td>
-                        <td>
-                            <span class="badge {{ $sesi->status == 'buka' ? 'bg-success' : 'bg-secondary' }}">
-                                {{ strtoupper($sesi->status) }}
-                            </span>
-                        </td>
-                    </tr>
-                    @empty
-                    <tr>
-                        <td colspan="6" class="text-center py-4 text-muted">Belum ada data sesi absensi yang tercatat.</td>
-                    </tr>
-                    @endforelse
+                    @foreach($sesis as $s)
+                        <tr>
+                            <td data-label="Tanggal" class="kode">{{ \Carbon\Carbon::parse($s->tanggal)->translatedFormat('d M Y') }}</td>
+                            <td data-label="Mata kuliah"><span><strong>{{ $s->jadwal->mataKuliah->nama_mk ?? '-' }}</strong> <span class="subnama">{{ $s->jadwal->mataKuliah->prodi->nama_prodi ?? '' }}</span></span></td>
+                            <td data-label="Dosen">{{ $s->jadwal->mataKuliah->dosen->user->name ?? '-' }}</td>
+                            <td data-label="Pertemuan">Ke-{{ $s->pertemuan_ke }}</td>
+                            <td data-label="Hadir" class="angka">{{ $s->hadir_count }}</td>
+                            <td data-label="Tercatat" class="angka">{{ $s->absensis_count }}</td>
+                            <td data-label="Sesi"><span class="status-pill {{ $s->status === 'buka' ? 's-hadir' : '' }}">{{ $s->status === 'buka' ? 'Dibuka' : 'Ditutup' }}</span></td>
+                        </tr>
+                    @endforeach
                 </tbody>
             </table>
         </div>
-
-        @if(method_exists($sesis, 'links'))
-            <div class="mt-3">
-                {{ $sesis->withQueryString()->links() }}
-            </div>
-        @endif
-    </div>
-
-</div>
+        <div class="halaman">{{ $sesis->links() }}</div>
+    @endif
+</section>
 @endsection

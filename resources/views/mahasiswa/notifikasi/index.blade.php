@@ -1,58 +1,26 @@
 @extends('layouts.app')
 
-@section('title', 'Notifikasi | Absensi Kampus')
-@section('page_title', 'Notifikasi Mahasiswa')
+@section('title', 'Notifikasi')
+@section('page_title', 'Notifikasi')
+@section('page_subtitle', 'Sesi yang dibuka dosen, hasil pengajuan izin, dan catatan kehadiranmu.')
 @section('role', 'mahasiswa')
 
 @section('content')
-<div class="container-fluid px-0">
-
-    <div class="panel p-4 shadow-sm">
-        <h5 class="fw-bold mb-3">Pemberitahuan & Informasi Sistem</h5>
-        <p class="text-muted small mb-4">Daftar informasi penting terkait jadwal kuliah, pengumuman presensi, dan status perizinan.</p>
-
-        @php
-            $mhsNotif = \App\Models\Mahasiswa::where('user_id', auth()->id())->first();
-            $izinNotifs = $mhsNotif
-                ? \App\Models\Perizinan::with('jadwal.mataKuliah')
-                    ->where('mahasiswa_id', $mhsNotif->id)
-                    ->whereIn('status', ['disetujui', 'ditolak'])
-                    ->latest('updated_at')
-                    ->take(10)
-                    ->get()
-                : collect();
-        @endphp
-
-        <div class="list-group list-group-flush">
-            @foreach($izinNotifs as $notif)
-                <div class="list-group-item px-0 py-3 d-flex align-items-start gap-3">
-                    <span class="badge {{ $notif->status == 'disetujui' ? 'bg-success text-success' : 'bg-danger text-danger' }} bg-opacity-10 p-3 rounded-4 fs-5">
-                        <i class="bi {{ $notif->status == 'disetujui' ? 'bi-check-circle-fill' : 'bi-x-circle-fill' }}"></i>
-                    </span>
-                    <div>
-                        <h6 class="fw-bold mb-1">
-                            Pengajuan {{ ucfirst($notif->jenis) }} {{ ucfirst($notif->status) }}
-                        </h6>
-                        <p class="text-muted small mb-1">
-                            Surat {{ $notif->jenis }} Anda untuk mata kuliah <strong>{{ $notif->jadwal->mataKuliah->nama_mk ?? '-' }}</strong> tanggal {{ \Carbon\Carbon::parse($notif->tanggal)->format('d/m/Y') }} telah <strong>{{ $notif->status }}</strong> oleh dosen.
-                        </p>
-                        <small class="text-secondary" style="font-size: 0.75rem;">{{ $notif->updated_at->diffForHumans() }}</small>
-                    </div>
-                </div>
-            @endforeach
-
-            <div class="list-group-item px-0 py-3 d-flex align-items-start gap-3">
-                <span class="badge bg-primary bg-opacity-10 text-primary p-3 rounded-4 fs-5">
-                    <i class="bi bi-bell-fill"></i>
-                </span>
-                <div>
-                    <h6 class="fw-bold mb-1">Selamat Datang di Sistem Absensi Kampus</h6>
-                    <p class="text-muted small mb-1">Sistem presensi berbasis QR Code dan manajemen akademik mahasiswa telah aktif sepenuhnya.</p>
-                    <small class="text-secondary" style="font-size: 0.75rem;">Hari ini</small>
-                </div>
-            </div>
-        </div>
-    </div>
-
-</div>
+@php
+    $perHari = $aktivitas->groupBy(fn ($a) => match (true) {
+        (bool) $a->waktu?->isToday()     => 'Hari ini',
+        (bool) $a->waktu?->isYesterday() => 'Kemarin',
+        default                          => 'Sebelumnya',
+    });
+@endphp
+@forelse($perHari as $kapan => $daftar)
+    <section class="hari" aria-label="Notifikasi {{ strtolower($kapan) }}" style="max-width: 860px;">
+        <div class="section-bar"><h2>{{ $kapan }}</h2></div>
+        @include('partials.dash.aktivitas', ['aktivitas' => $daftar])
+    </section>
+@empty
+    <section class="ui-card">
+        @include('partials.form.kosong', ['ikon' => 'bi-bell', 'judul' => 'Belum ada notifikasi', 'isi' => 'Saat dosen membuka sesi atau memproses izinmu, kabarnya muncul di sini.'])
+    </section>
+@endforelse
 @endsection

@@ -1,95 +1,50 @@
 @extends('layouts.app')
 
-@section('title', 'Kelola Absensi | Absensi Kampus')
-@section('page_title', 'Kelola Sesi & QR Absensi')
-@section('role', 'dosen')
+@section('title', 'Sesi Absensi QR')
+@section('page_title', 'Sesi absensi QR')
+@section('page_subtitle', 'Tampilkan QR di kelas, tutup sesi setelah selesai, dan lihat siapa saja yang tercatat.')
+@section('page_actions')
+    <a href="{{ route('dosen.absensi.create') }}" class="btn-brand"><i class="bi bi-qr-code" aria-hidden="true"></i> Buka sesi baru</a>
+@endsection
 
 @section('content')
-<div class="container-fluid px-0">
-
-    <div class="panel p-4 shadow-sm">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <div>
-                <h5 class="fw-bold mb-1">Daftar Sesi Perkuliahan</h5>
-                <p class="text-muted small mb-0">Kelola status aktif/mati QR Code dan pantau rekap kehadiran mahasiswa.</p>
-            </div>
-            <a href="{{ route('dosen.absensi.create') }}" class="btn btn-brand">
-                <i class="bi bi-qr-code me-1"></i> Buat QR Baru
-            </a>
-        </div>
-
+<section class="ui-card">
+    @if($sesis->isEmpty())
+        @include('partials.form.kosong', ['ikon' => 'bi-qr-code', 'judul' => 'Belum ada sesi presensi', 'isi' => 'Buka sesi pertama untuk menampilkan QR yang bisa di-scan mahasiswa.', 'tautan' => [route('dosen.absensi.create'), 'Buka sesi baru']])
+    @else
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0 small">
-                <thead class="table-light">
-                    <tr>
-                        <th>Tanggal</th>
-                        <th>Mata Kuliah</th>
-                        <th>Pertemuan</th>
-                        <th class="text-center">Hadir</th>
-                        <th class="text-center">Status QR</th>
-                        <th class="text-end">Aksi</th>
-                    </tr>
-                </thead>
+            <table class="table table-stack">
+                <thead><tr><th>Tanggal</th><th>Mata kuliah</th><th>Pertemuan</th><th class="angka">Tercatat</th><th>Status</th><th><span class="visually-hidden">Aksi</span></th></tr></thead>
                 <tbody>
-                    @forelse($sesis as $sesi)
+                    @foreach($sesis as $sesi)
+                        @php $namaMk = $sesi->jadwal->mataKuliah->nama_mk ?? 'Mata kuliah'; @endphp
                         <tr>
-                            <td>{{ \Carbon\Carbon::parse($sesi->tanggal)->format('d/m/Y') }}</td>
+                            <td data-label="Tanggal" class="kode">{{ \Carbon\Carbon::parse($sesi->tanggal)->translatedFormat('d M Y') }}</td>
+                            <td data-label="Mata kuliah"><span><strong>{{ $namaMk }}</strong> <span class="subnama">{{ $sesi->materi && $sesi->materi !== '-' ? $sesi->materi : 'Materi belum diisi' }}</span></span></td>
+                            <td data-label="Pertemuan">Ke-{{ $sesi->pertemuan_ke }}</td>
+                            <td data-label="Tercatat" class="angka">{{ $sesi->absensis->count() }}</td>
+                            <td data-label="Status"><span class="status-pill {{ $sesi->status === 'buka' ? 's-hadir' : '' }}">{{ $sesi->status === 'buka' ? 'Dibuka' : 'Ditutup' }}</span></td>
                             <td>
-                                <div class="fw-semibold">{{ $sesi->jadwal->mataKuliah->nama_mk ?? '-' }}</div>
-                                <small class="text-muted">{{ $sesi->materi ?? 'Tanpa keterangan materi' }}</small>
-                            </td>
-                            <td>Ke-{{ $sesi->pertemuan_ke }}</td>
-                            <td class="text-center">
-                                <span class="badge bg-primary bg-opacity-10 text-primary">{{ $sesi->absensis->count() }} Mhs</span>
-                            </td>
-                            <td class="text-center">
-                                @if($sesi->status === 'buka')
-                                    <span class="badge bg-success bg-opacity-10 text-success">HIDUP</span>
-                                @else
-                                    <span class="badge bg-danger bg-opacity-10 text-danger">MATI</span>
-                                @endif
-                            </td>
-                            <td class="text-end">
-                                <div class="d-inline-flex gap-1">
-                                    <a href="{{ route('dosen.absensi.show', $sesi->id) }}" class="btn btn-sm btn-primary">
-                                        <i class="bi bi-qr-code"></i> QR
-                                    </a>
-
-                                    <form action="{{ route('dosen.absensi.toggle', $sesi->id) }}" method="POST" class="d-inline">
+                                <div class="aksi">
+                                    <a href="{{ route('dosen.absensi.show', $sesi->id) }}" class="btn-soft btn-kecil me-1">{{ $sesi->status === 'buka' ? 'Tampilkan QR' : 'Lihat sesi' }}</a>
+                                    <form action="{{ route('dosen.absensi.toggle', $sesi->id) }}" method="POST">
                                         @csrf
                                         @method('PATCH')
-                                        @if($sesi->status === 'buka')
-                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Matikan QR">
-                                                <i class="bi bi-power"></i> Matikan
-                                            </button>
-                                        @else
-                                            <button type="submit" class="btn btn-sm btn-outline-success" title="Hidupkan QR">
-                                                <i class="bi bi-play-fill"></i> Hidupkan
-                                            </button>
-                                        @endif
+                                        <button type="submit" class="btn-ghost btn-kecil" aria-label="{{ $sesi->status === 'buka' ? 'Tutup' : 'Buka lagi' }} sesi {{ $namaMk }} pertemuan {{ $sesi->pertemuan_ke }}">{{ $sesi->status === 'buka' ? 'Tutup' : 'Buka lagi' }}</button>
                                     </form>
-
-                                    <form action="{{ route('dosen.absensi.destroy', $sesi->id) }}" method="POST" class="d-inline form-hapus">
+                                    <form action="{{ route('dosen.absensi.destroy', $sesi->id) }}" method="POST" class="form-hapus" data-nama="sesi {{ $namaMk }} pertemuan {{ $sesi->pertemuan_ke }}" data-catatan="{{ $sesi->absensis->count() }} catatan kehadiran di sesi ini ikut terhapus.">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="btn btn-sm btn-danger" title="Hapus">
-                                            <i class="bi bi-trash"></i>
-                                        </button>
+                                        <button type="submit" class="icon-action is-danger" title="Hapus" aria-label="Hapus sesi {{ $namaMk }} pertemuan {{ $sesi->pertemuan_ke }}"><i class="bi bi-trash3" aria-hidden="true"></i></button>
                                     </form>
                                 </div>
                             </td>
                         </tr>
-                    @empty
-                        <tr>
-                            <td colspan="6" class="text-center py-4 text-muted">Belum ada sesi absensi yang dibuat.</td>
-                        </tr>
-                    @endforelse
+                    @endforeach
                 </tbody>
             </table>
         </div>
-
-        <div class="mt-3">{{ $sesis->links() }}</div>
-    </div>
-
-</div>
+        <div class="halaman">{{ $sesis->links() }}</div>
+    @endif
+</section>
 @endsection

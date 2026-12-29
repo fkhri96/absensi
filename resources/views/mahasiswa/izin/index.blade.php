@@ -1,161 +1,86 @@
 @extends('layouts.app')
 
-@section('title', 'Pengajuan Izin & Sakit | Absensi Kampus')
-@section('page_title', 'Pengajuan Izin / Sakit Mahasiswa')
+@section('title', 'Izin dan Sakit')
+@section('page_title', 'Izin dan sakit')
+@section('page_subtitle', 'Surat dikirim ke dosen mata kuliah yang kamu pilih.')
 @section('role', 'mahasiswa')
 
+@push('styles')
+<style>
+    .izin-tata { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 24px 32px; align-items: start; }
+    .izin-baris { flex-wrap: wrap; align-items: flex-start; padding: 18px 20px; }
+    .izin-baris .isi { flex: 1 1 220px; }
+    .izin-baris .alasan { margin: 8px 0 0; color: var(--text-secondary); font-size: .9rem; line-height: 1.55; overflow-wrap: anywhere; }
+    .izin-kaki { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; }
+    .izin-kaki form { margin: 0; }
+    @media (max-width: 1099.98px) { .izin-tata { grid-template-columns: minmax(0, 1fr); } }
+</style>
+@endpush
+
 @section('content')
-<div class="container-fluid px-0">
+<div class="izin-tata">
+    <section class="ui-card" aria-labelledby="judul-ajukan">
+        <div class="section-bar"><h2 id="judul-ajukan">Ajukan izin</h2></div>
+        <form action="{{ route('mahasiswa.izin.store') }}" method="POST" enctype="multipart/form-data">
+            @csrf
+            <div class="form-grid">
+                @include('partials.form.pilih', [
+                    'nama' => 'jadwal_id', 'label' => 'Mata kuliah', 'kosong' => 'Pilih mata kuliah', 'wajib' => true, 'penuh' => true,
+                    'opsi' => $jadwals->mapWithKeys(fn ($j) => [$j->id => $j->hari . ' ' . substr($j->jam_mulai, 0, 5) . ', ' . ($j->mataKuliah->nama_mk ?? 'Mata kuliah') . ' (' . ($j->dosen?->user?->name ?? $j->mataKuliah?->dosen?->user?->name ?? 'belum ada dosen') . ')']),
+                ])
+                @include('partials.form.pilih', ['nama' => 'jenis', 'label' => 'Jenis', 'wajib' => true, 'opsi' => ['izin' => 'Izin', 'sakit' => 'Sakit']])
+                @include('partials.form.input', ['nama' => 'tanggal', 'label' => 'Tanggal kuliah', 'jenis' => 'date', 'wajib' => true, 'nilai' => date('Y-m-d')])
+                <div class="penuh">
+                    <label for="keterangan" class="form-label">Alasan</label>
+                    <textarea id="keterangan" name="keterangan" rows="4" maxlength="500" class="form-control @error('keterangan') is-invalid @enderror" aria-describedby="keterangan-bantu" required>{{ old('keterangan') }}</textarea>
+                    @error('keterangan')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                    <div class="form-text" id="keterangan-bantu">Paling banyak 500 karakter.</div>
+                </div>
+                <div class="penuh">
+                    <label for="bukti_file" class="form-label">Surat izin atau surat dokter <span class="fw-normal" style="color: var(--muted)">(opsional)</span></label>
+                    <input type="file" id="bukti_file" name="bukti_file" accept=".jpg,.jpeg,.png,.pdf" class="form-control @error('bukti_file') is-invalid @enderror" aria-describedby="bukti-bantu">
+                    @error('bukti_file')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                    <div class="form-text" id="bukti-bantu">JPG, PNG, atau PDF, paling besar 2 MB.</div>
+                </div>
+            </div>
+            <div class="form-kaki"><button type="submit" class="btn-brand">Kirim ke dosen</button></div>
+        </form>
+    </section>
 
-    @if(session('success'))
-        <div class="alert alert-success border-0 rounded-4 shadow-sm mb-4">
-            <i class="bi bi-check-circle-fill me-1"></i> {{ session('success') }}
-        </div>
-    @endif
-
-    @if(session('error'))
-        <div class="alert alert-danger border-0 rounded-4 shadow-sm mb-4">
-            <i class="bi bi-exclamation-triangle-fill me-1"></i> {{ session('error') }}
-        </div>
-    @endif
-
-    @if($errors->any())
-        <div class="alert alert-danger border-0 rounded-4 shadow-sm mb-4">
-            <ul class="mb-0 small">
-                @foreach($errors->all() as $err)
-                    <li>{{ $err }}</li>
+    <section class="di-kanvas" aria-labelledby="judul-riwayat">
+        <div class="section-bar"><h2 id="judul-riwayat">Pengajuanmu</h2></div>
+        @if($izins->isEmpty())
+            <div class="ui-card">
+                @include('partials.form.kosong', ['ikon' => 'bi-envelope-paper', 'judul' => 'Belum ada pengajuan', 'isi' => 'Setelah kamu mengirim surat, status persetujuan dari dosen tampil di sini.'])
+            </div>
+        @else
+            <ul class="row-list">
+                @foreach($izins as $izin)
+                    <li class="row-card izin-baris">
+                        <div class="isi">
+                            <strong>{{ $izin->jadwal->mataKuliah->nama_mk ?? 'Mata kuliah' }}</strong>
+                            <span>{{ \Carbon\Carbon::parse($izin->tanggal)->translatedFormat('l, d F Y') }}, {{ $izin->dosen->user->name ?? 'belum ada dosen' }}</span>
+                            <p class="alasan">{{ $izin->keterangan }}</p>
+                        </div>
+                        <span class="status-pill {{ ['disetujui' => 's-hadir', 'ditolak' => 's-alpha'][$izin->status] ?? '' }}">{{ $izin->status === 'pending' ? 'Menunggu' : ucfirst($izin->status) }}</span>
+                        <div class="izin-kaki">
+                            <span class="tag">{{ ucfirst($izin->jenis) }}</span>
+                            @if($izin->bukti)
+                                <a href="{{ asset('storage/' . $izin->bukti) }}" target="_blank" rel="noopener" class="btn-ghost btn-kecil"><i class="bi bi-paperclip" aria-hidden="true"></i> Buka surat</a>
+                            @endif
+                            @if($izin->status === 'pending')
+                                <form action="{{ route('mahasiswa.izin.destroy', $izin->id) }}" method="POST" class="form-hapus" data-nama="pengajuan {{ $izin->jenis }} {{ $izin->jadwal->mataKuliah->nama_mk ?? '' }}" data-catatan="Surat yang dilampirkan ikut terhapus.">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn-danger-soft btn-kecil" aria-label="Batalkan pengajuan {{ $izin->jadwal->mataKuliah->nama_mk ?? '' }}">Batalkan</button>
+                                </form>
+                            @endif
+                        </div>
+                    </li>
                 @endforeach
             </ul>
-        </div>
-    @endif
-
-    <div class="row g-4">
-        <!-- Form Pengajuan -->
-        <div class="col-lg-5">
-            <div class="panel p-4 shadow-sm h-100">
-                <h5 class="fw-bold mb-2">Kirim Surat Izin / Sakit</h5>
-                <p class="text-muted small mb-4">Surat akan langsung dikirim ke dosen yang mengajar pada mata kuliah & hari yang dipilih.</p>
-
-                <form action="{{ route('mahasiswa.izin.store') }}" method="POST" enctype="multipart/form-data">
-                    @csrf
-                    <div class="mb-3">
-                        <label for="jadwal_id" class="form-label fw-semibold small">Mata Kuliah & Dosen Pengampu <span class="text-danger">*</span></label>
-                        <select name="jadwal_id" id="jadwal_id" class="form-select" required>
-                            <option value="">-- Pilih Mata Kuliah / Jadwal --</option>
-                            @foreach($jadwals ?? [] as $jadwal)
-                                <option value="{{ $jadwal->id }}">
-                                    {{ $jadwal->hari }} | {{ $jadwal->mataKuliah->nama_mk ?? '-' }} ({{ $jadwal->dosen->user->name ?? $jadwal->mataKuliah->dosen->user->name ?? 'Dosen' }})
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <div class="row g-2 mb-3">
-                        <div class="col-6">
-                            <label for="jenis" class="form-label fw-semibold small">Jenis <span class="text-danger">*</span></label>
-                            <select name="jenis" id="jenis" class="form-select" required>
-                                <option value="izin">Izin</option>
-                                <option value="sakit">Sakit</option>
-                            </select>
-                        </div>
-                        <div class="col-6">
-                            <label for="tanggal" class="form-label fw-semibold small">Tanggal Kuliah <span class="text-danger">*</span></label>
-                            <input type="date" name="tanggal" id="tanggal" value="{{ date('Y-m-d') }}" class="form-control" required>
-                        </div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label for="keterangan" class="form-label fw-semibold small">Alasan / Keterangan <span class="text-danger">*</span></label>
-                        <textarea name="keterangan" id="keterangan" rows="3" class="form-control" placeholder="Contoh: Sakit demam dan melampirkan surat dokter..." required></textarea>
-                    </div>
-
-                    <div class="mb-3">
-                        <label for="bukti_file" class="form-label fw-semibold small">Upload Surat Izin / Surat Dokter</label>
-                        <input type="file" name="bukti_file" id="bukti_file" class="form-control" accept=".jpg,.jpeg,.png,.pdf">
-                        <small class="text-muted" style="font-size: 0.75rem;">Format JPG, PNG, atau PDF (Maks. 2MB).</small>
-                    </div>
-
-                    <button type="submit" class="btn btn-brand w-100 py-3 fw-semibold rounded-3">
-                        <i class="bi bi-send me-1"></i> Kirim Surat ke Dosen
-                    </button>
-                </form>
-            </div>
-        </div>
-
-        <!-- Riwayat Pengajuan -->
-        <div class="col-lg-7">
-            <div class="panel p-4 shadow-sm h-100">
-                <h5 class="fw-bold mb-2">Riwayat Pengajuan Saya</h5>
-                <p class="text-muted small mb-4">Anda dapat membatalkan pengajuan jika salah ketik selama status masih <strong>Menunggu</strong>.</p>
-
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0 small">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Tanggal</th>
-                                <th>Mata Kuliah / Dosen</th>
-                                <th>Jenis</th>
-                                <th>Surat</th>
-                                <th class="text-center">Status</th>
-                                <th class="text-end">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($izins ?? [] as $izin)
-                                <tr>
-                                    <td>{{ \Carbon\Carbon::parse($izin->tanggal)->format('d/m/Y') }}</td>
-                                    <td>
-                                        <div class="fw-semibold">{{ $izin->jadwal->mataKuliah->nama_mk ?? '-' }}</div>
-                                        <small class="text-muted">{{ $izin->dosen->user->name ?? '-' }}</small>
-                                    </td>
-                                    <td><span class="badge bg-secondary bg-opacity-10 text-dark text-uppercase">{{ $izin->jenis }}</span></td>
-                                    <td>
-                                        @if($izin->bukti)
-                                            <a href="{{ asset('storage/' . $izin->bukti) }}" target="_blank" class="btn btn-sm btn-outline-primary py-0 px-2">
-                                                <i class="bi bi-file-earmark-text"></i> Lihat
-                                            </a>
-                                        @else
-                                            <span class="text-muted">-</span>
-                                        @endif
-                                    </td>
-                                    <td class="text-center">
-                                        @if($izin->status == 'disetujui')
-                                            <span class="badge bg-success bg-opacity-10 text-success">Disetujui</span>
-                                        @elseif($izin->status == 'ditolak')
-                                            <span class="badge bg-danger bg-opacity-10 text-danger">Ditolak</span>
-                                        @else
-                                            <span class="badge bg-warning bg-opacity-10 text-warning">Menunggu</span>
-                                        @endif
-                                    </td>
-                                    <td class="text-end">
-                                        @if($izin->status === 'pending')
-                                            <form action="{{ route('mahasiswa.izin.destroy', $izin->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Batalkan pengajuan surat izin ini?')">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" title="Batalkan Pengajuan">
-                                                    <i class="bi bi-x-circle"></i> Batalkan
-                                                </button>
-                                            </form>
-                                        @else
-                                            <span class="text-muted fst-italic">-</span>
-                                        @endif
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="6" class="text-center py-4 text-muted">Belum ada pengajuan izin.</td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-
-                @if(method_exists($izins, 'links'))
-                    <div class="mt-3">{{ $izins->links() }}</div>
-                @endif
-            </div>
-        </div>
-    </div>
-
+            <div class="halaman">{{ $izins->links() }}</div>
+        @endif
+    </section>
 </div>
 @endsection

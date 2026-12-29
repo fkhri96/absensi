@@ -1,89 +1,78 @@
 @extends('layouts.app')
 
-@section('title', 'Scan QR Absensi | Absensi Kampus')
-@section('page_title', 'Scan QR Presensi')
+@section('title', 'Scan QR Absensi')
+@section('page_title', 'Scan QR absensi')
+@section('page_subtitle', 'Arahkan kamera ke QR di layar dosen. Kehadiran tersimpan sendiri begitu QR terbaca.')
 @section('role', 'mahasiswa')
 
+@push('styles')
+<style>
+    .pindai { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(280px, 1fr); gap: 24px; align-items: start; max-width: 1040px; }
+    .pindai .ui-card + .ui-card { margin-top: 0; }
+    .kamera { position: relative; width: 100%; max-width: 480px; aspect-ratio: 1; margin: 18px auto; border-radius: var(--radius-lg); background: #111524; overflow: hidden; }
+    .kamera video { width: 100%; height: 100%; object-fit: cover; }
+    .kamera svg { position: absolute; inset: 14%; width: 72%; height: 72%; color: #fff; pointer-events: none; }
+    .pindai-status { margin: 0; color: var(--text-secondary); font-size: .92rem; font-weight: 600; text-align: center; }
+    .pindai-status[data-keadaan="berhasil"] { color: var(--st-hadir); }
+    .pindai-status[data-keadaan="gagal"] { color: var(--st-alpha); }
+    .pindai-lokasi { display: flex; align-items: flex-start; justify-content: center; gap: 8px; margin: 8px 0 0; color: var(--muted); font-size: .84rem; }
+    .cadangan h2 { margin: 0 0 6px; font-size: 1.02rem; }
+    .cadangan > p { margin: 0 0 16px; color: var(--muted); font-size: .88rem; }
+    .cadangan section + section { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--line); }
+    .kode-baris { display: flex; flex-wrap: wrap; gap: 10px; }
+    .kode-baris .form-control { flex: 1 1 180px; min-width: 0; }
+    @media (max-width: 991.98px) { .pindai { grid-template-columns: minmax(0, 1fr); } }
+</style>
+@endpush
+
 @section('content')
-<div class="container-fluid px-0">
-    <div class="row justify-content-center">
-        <div class="col-lg-6 col-md-8">
-
-            @if(session('success'))
-                <div class="alert alert-success border-0 rounded-4 shadow-sm mb-3">
-                    <i class="bi bi-check-circle-fill me-2"></i>{{ session('success') }}
-                </div>
-            @endif
-
-            @if(session('error'))
-                <div class="alert alert-danger border-0 rounded-4 shadow-sm mb-3">
-                    <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ session('error') }}
-                </div>
-            @endif
-
-            @if(session('warning'))
-                <div class="alert alert-warning border-0 rounded-4 shadow-sm mb-3">
-                    <i class="bi bi-info-circle-fill me-2"></i>{{ session('warning') }}
-                </div>
-            @endif
-
-            <div class="panel p-4 shadow-sm text-center">
-                <h5 class="fw-bold mb-1">Scan QR Code Dosen</h5>
-                <p class="text-muted small mb-2">Arahkan kamera ke layar dosen. Presensi otomatis masuk saat QR terdeteksi.</p>
-
-                <!-- Status GPS -->
-                <div id="status-gps" class="badge bg-secondary-subtle text-secondary mb-3 px-3 py-2 rounded-pill">
-                    <i class="bi bi-geo-alt me-1"></i> Mendeteksi lokasi GPS...
-                </div>
-
-                <!-- Tombol Kamera Belakang & Depan -->
-                <div class="btn-group w-100 mb-3" role="group">
-                    <button type="button" id="btn-cam-back" class="btn btn-primary btn-sm">
-                        <i class="bi bi-camera-rear-fill me-1"></i> Kamera Belakang
-                    </button>
-                    <button type="button" id="btn-cam-front" class="btn btn-outline-primary btn-sm">
-                        <i class="bi bi-camera-front-fill me-1"></i> Kamera Depan
-                    </button>
-                </div>
-
-                <!-- Area Kamera -->
-                <div class="position-relative rounded-4 overflow-hidden border bg-dark mb-3 mx-auto" style="width: 100%; max-width: 400px; aspect-ratio: 1 / 1;">
-                    <video id="camera-video" playsinline autoplay muted style="width: 100%; height: 100%; object-fit: cover;"></video>
-                    <canvas id="scan-canvas" class="d-none"></canvas>
-                    <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 230px; height: 230px; border: 3px solid #22c55e; border-radius: 18px; pointer-events: none; box-shadow: 0 0 0 9999px rgba(0,0,0,0.35);"></div>
-                </div>
-
-                <div id="status-kamera" class="small text-muted mb-3">Menyalakan kamera...</div>
-
-                <!-- Form Utama (Auto-Submit) -->
-                <form id="form-scan-qr" action="{{ route('mahasiswa.absensi.store') }}" method="POST">
-                    @csrf
-                    <input type="hidden" name="token_qr" id="input-token-qr">
-                    <input type="hidden" name="latitude" id="input-latitude">
-                    <input type="hidden" name="longitude" id="input-longitude">
-                </form>
-
-                <!-- Cadangan Input Token Manual & Foto Kamera HP -->
-                <div class="bg-light rounded-4 p-3 text-start">
-                    <label class="form-label small fw-bold text-dark mb-1">
-                        <i class="bi bi-keyboard me-1 text-primary"></i> Ketik Kode Token Manual:
-                    </label>
-                    <form action="{{ route('mahasiswa.absensi.store') }}" method="POST" class="d-flex gap-2 mb-3">
-                        @csrf
-                        <input type="hidden" name="latitude" id="manual-latitude">
-                        <input type="hidden" name="longitude" id="manual-longitude">
-                        <input type="text" name="token_qr" class="form-control form-control-sm text-uppercase fw-bold" placeholder="Ketik token di layar dosen" required>
-                        <button type="submit" class="btn btn-primary btn-sm px-3 text-nowrap">Absen</button>
-                    </form>
-
-                    <label for="qr-input-file" class="form-label small fw-bold text-dark mb-1">
-                        <i class="bi bi-camera me-1 text-primary"></i> Atau foto QR pakai kamera bawaan HP:
-                    </label>
-                    <input type="file" id="qr-input-file" class="form-control form-control-sm" accept="image/*" capture="environment">
-                    <div id="status-upload-qr" class="small mt-1"></div>
-                </div>
-            </div>
+<div class="pindai">
+    <section class="ui-card" aria-label="Kamera pemindai">
+        <div class="pill-group justify-content-center" role="group" aria-label="Pilih kamera">
+            <button type="button" id="btn-cam-back" class="pill-filter" aria-pressed="true">Kamera belakang</button>
+            <button type="button" id="btn-cam-front" class="pill-filter" aria-pressed="false">Kamera depan</button>
         </div>
+
+        <div class="kamera">
+            <video id="camera-video" playsinline autoplay muted aria-label="Tampilan kamera"></video>
+            <canvas id="scan-canvas" hidden></canvas>
+            <svg viewBox="0 0 92 92" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M4 18v-8a6 6 0 0 1 6-6h8M74 4h8a6 6 0 0 1 6 6v8M88 74v8a6 6 0 0 1-6 6h-8M18 88h-8a6 6 0 0 1-6-6v-8"/></svg>
+        </div>
+
+        <p id="status-kamera" class="pindai-status" role="status">Menyalakan kamera...</p>
+        <p class="pindai-lokasi"><i class="bi bi-geo-alt" aria-hidden="true"></i> <span id="status-gps">Membaca lokasi perangkat...</span></p>
+
+        <form id="form-scan-qr" action="{{ route('mahasiswa.absensi.store') }}" method="POST">
+            @csrf
+            <input type="hidden" name="token_qr" id="input-token-qr">
+            <input type="hidden" name="latitude" id="input-latitude">
+            <input type="hidden" name="longitude" id="input-longitude">
+        </form>
+    </section>
+
+    <div class="ui-card cadangan">
+        <section aria-labelledby="judul-kode">
+            <h2 id="judul-kode">Ketik kode sesi</h2>
+            <p id="kode-bantu">Pakai cara ini kalau kamera tidak bisa membaca QR. Kodenya ada di layar dosen.</p>
+            <form action="{{ route('mahasiswa.absensi.store') }}" method="POST">
+                @csrf
+                <input type="hidden" name="latitude" id="manual-latitude">
+                <input type="hidden" name="longitude" id="manual-longitude">
+                <label for="token_manual" class="form-label">Kode sesi</label>
+                <div class="kode-baris">
+                    <input type="text" id="token_manual" name="token_qr" class="form-control" aria-describedby="kode-bantu" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+                    <button type="submit" class="btn-brand">Catat hadir</button>
+                </div>
+            </form>
+        </section>
+
+        <section aria-labelledby="judul-foto">
+            <h2 id="judul-foto">Baca QR dari foto</h2>
+            <p>Ambil foto layar dosen, atau pilih foto QR yang sudah ada di ponselmu.</p>
+            <label for="qr-input-file" class="form-label">Foto QR</label>
+            <input type="file" id="qr-input-file" class="form-control" accept="image/*" capture="environment">
+            <p id="status-upload-qr" class="pindai-status text-start mt-2" role="status"></p>
+        </section>
     </div>
 </div>
 @endsection
@@ -109,26 +98,26 @@ document.addEventListener('DOMContentLoaded', function () {
     let scanTimer = null;
     let sudahTerbaca = false;
 
-    // 1. Ambil GPS Mahasiswa
+    function tulisStatus(el, teks, keadaan) {
+        el.textContent = teks;
+        el.dataset.keadaan = keadaan || '';
+    }
+
+    // 1. Lokasi perangkat, dikirim bersama presensi
     if (navigator.geolocation) {
         navigator.geolocation.watchPosition(
             (pos) => {
-                const lat = pos.coords.latitude;
-                const lng = pos.coords.longitude;
-                document.getElementById('input-latitude').value = lat;
-                document.getElementById('input-longitude').value = lng;
-                document.getElementById('manual-latitude').value = lat;
-                document.getElementById('manual-longitude').value = lng;
-
-                statusGps.className = "badge bg-success-subtle text-success mb-3 px-3 py-2 rounded-pill";
-                statusGps.innerHTML = `<i class="bi bi-geo-alt-fill me-1"></i> GPS Terkunci (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
+                ['input', 'manual'].forEach((awalan) => {
+                    document.getElementById(awalan + '-latitude').value = pos.coords.latitude;
+                    document.getElementById(awalan + '-longitude').value = pos.coords.longitude;
+                });
+                statusGps.textContent = 'Lokasi terbaca (' + pos.coords.latitude.toFixed(5) + ', ' + pos.coords.longitude.toFixed(5) + ')';
             },
-            () => {
-                statusGps.className = "badge bg-warning-subtle text-warning mb-3 px-3 py-2 rounded-pill";
-                statusGps.innerHTML = `<i class="bi bi-exclamation-triangle me-1"></i> GPS tidak aktif / izin ditolak`;
-            },
+            () => { statusGps.textContent = 'Lokasi tidak terbaca. Aktifkan GPS dan izinkan akses lokasi di browser.'; },
             { enableHighAccuracy: true, maximumAge: 10000 }
         );
+    } else {
+        statusGps.textContent = 'Browser ini tidak mendukung pembacaan lokasi.';
     }
 
     function submitHasilScan(rawText) {
@@ -138,14 +127,14 @@ document.addEventListener('DOMContentLoaded', function () {
         if (navigator.vibrate) navigator.vibrate(200);
         if (scanTimer) clearInterval(scanTimer);
 
-        // Jika hasil scan berupa URL penuh, ambil bagian akhirnya sebagai token; controller juga otomatis mem-parsingnya
+        // Hasil scan bisa berupa URL penuh, controller yang mengambil tokennya
         inputToken.value = rawText.trim();
-        statusText.innerHTML = `<span class="text-success fw-bold"><i class="bi bi-check-circle-fill me-1"></i>QR Terdeteksi! Menyimpan presensi...</span>`;
+        tulisStatus(statusText, 'QR terbaca, menyimpan kehadiran...', 'berhasil');
 
         setTimeout(() => formScan.submit(), 100);
     }
 
-    // 2. Dual-Engine Scanner (Hardware BarcodeDetector + jsQR)
+    // 2. Pemindai bawaan browser (BarcodeDetector), dengan jsQR sebagai cadangan
     async function mulaiPemindaian() {
         if (scanTimer) clearInterval(scanTimer);
 
@@ -159,7 +148,6 @@ document.addEventListener('DOMContentLoaded', function () {
         scanTimer = setInterval(async () => {
             if (sudahTerbaca || video.readyState !== video.HAVE_ENOUGH_DATA) return;
 
-            // Mesin A: Native Hardware Detector (Super cepat di Android/Chrome)
             if (nativeDetector) {
                 try {
                     const barcodes = await nativeDetector.detect(video);
@@ -170,7 +158,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 } catch (e) {}
             }
 
-            // Mesin B: jsQR Canvas (Cadangan universal semua browser)
             const w = 500;
             const h = Math.round(video.videoHeight * (w / video.videoWidth));
             canvas.width = w;
@@ -185,17 +172,17 @@ document.addEventListener('DOMContentLoaded', function () {
         }, 150);
     }
 
-    // 3. Kontrol Kamera Depan & Belakang
+    // 3. Kamera depan dan belakang
     async function bukaKamera(mode = "environment") {
-        btnCamBack.className = mode === "environment" ? "btn btn-primary btn-sm" : "btn btn-outline-primary btn-sm";
-        btnCamFront.className = mode === "user" ? "btn btn-primary btn-sm" : "btn btn-outline-primary btn-sm";
+        btnCamBack.setAttribute('aria-pressed', mode === "environment");
+        btnCamFront.setAttribute('aria-pressed', mode === "user");
         video.style.transform = (mode === "user") ? "scaleX(-1)" : "scaleX(1)";
 
         if (currentStream) {
             currentStream.getTracks().forEach(t => t.stop());
         }
 
-        statusText.innerHTML = '<span class="text-primary">Menghubungkan ke kamera...</span>';
+        tulisStatus(statusText, 'Menyalakan kamera...');
 
         try {
             currentStream = await navigator.mediaDevices.getUserMedia({
@@ -205,13 +192,13 @@ document.addEventListener('DOMContentLoaded', function () {
             video.srcObject = currentStream;
             await video.play();
 
-            statusText.innerHTML = `<span class="text-success fw-semibold">${mode === "environment" ? "Kamera Belakang" : "Kamera Depan"} aktif. Arahkan ke QR Code.</span>`;
+            tulisStatus(statusText, (mode === "environment" ? "Kamera belakang" : "Kamera depan") + " aktif, arahkan ke QR.");
             mulaiPemindaian();
         } catch (err) {
             if (mode === "environment") {
                 bukaKamera("user");
             } else {
-                statusText.innerHTML = '<span class="text-danger">Gagal membuka kamera. Gunakan foto kamera HP atau input token manual di bawah.</span>';
+                tulisStatus(statusText, 'Kamera tidak bisa dibuka. Izinkan akses kamera di browser, atau ketik kode sesi.', 'gagal');
             }
         }
     }
@@ -220,12 +207,12 @@ document.addEventListener('DOMContentLoaded', function () {
     btnCamFront.addEventListener('click', () => bukaKamera("user"));
     bukaKamera("environment");
 
-    // 4. Scan dari Foto Kamera Bawaan HP
+    // 4. Baca QR dari foto
     fileInput.addEventListener('change', function (e) {
         const file = e.target.files[0];
         if (!file) return;
 
-        statusUpload.innerHTML = '<span class="text-primary">Membaca QR dari foto...</span>';
+        tulisStatus(statusUpload, 'Membaca QR dari foto...');
         const img = new Image();
         img.onload = function () {
             const maxDim = 900;
@@ -243,9 +230,13 @@ document.addEventListener('DOMContentLoaded', function () {
             if (code && code.data) {
                 submitHasilScan(code.data);
             } else {
-                statusUpload.innerHTML = '<span class="text-danger">QR tidak terbaca di foto. Pastikan fokus jelas.</span>';
+                tulisStatus(statusUpload, 'QR tidak terbaca. Coba foto yang lebih dekat dan tidak buram.', 'gagal');
                 fileInput.value = '';
             }
+        };
+        img.onerror = function () {
+            tulisStatus(statusUpload, 'File ini bukan foto yang bisa dibuka.', 'gagal');
+            fileInput.value = '';
         };
         img.src = URL.createObjectURL(file);
     });

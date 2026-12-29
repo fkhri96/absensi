@@ -1,143 +1,85 @@
 @extends('layouts.app')
 
-@section('title', 'Laporan Absensi | Absensi Kampus')
-@section('page_title', 'Laporan Kehadiran')
-@section('role', 'admin')
+@section('title', 'Laporan')
+@section('page_title', 'Laporan kehadiran')
+@section('page_subtitle', 'Saring catatan kehadiran menurut mata kuliah, rentang tanggal, atau status.')
+@section('page_actions')
+    <button type="button" onclick="window.print()" class="btn-ghost"><i class="bi bi-printer" aria-hidden="true"></i> Cetak halaman ini</button>
+@endsection
 
 @section('content')
-<div class="container-fluid px-0">
+@php
+    $namaStatus = ['hadir' => 'Hadir', 'izin' => 'Izin', 'sakit' => 'Sakit', 'alpha' => 'Alpa'];
+    $menyaring  = collect(['mata_kuliah_id', 'tanggal_mulai', 'tanggal_selesai', 'status'])->contains(fn ($k) => request()->filled($k));
+    $ribuan     = fn ($n) => number_format($n, 0, ',', '.');
+@endphp
 
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-        <div>
-            <h4 class="fw-bold mb-1">Laporan & Rekapitulasi Kehadiran</h4>
-            <p class="text-muted small mb-0">Filter riwayat kehadiran mahasiswa berdasarkan mata kuliah, rentang tanggal, atau status.</p>
+<section class="ui-card" aria-label="Ringkasan">
+    <dl class="metric-strip">
+        <div><dt>Total catatan</dt><dd>{{ $ribuan($ringkasan['total']) }}</dd></div>
+        @foreach($namaStatus as $kunci => $nama)
+            <div><dt>{{ $nama }}</dt><dd>{{ $ribuan($ringkasan[$kunci]) }}</dd></div>
+        @endforeach
+    </dl>
+</section>
+
+<section class="ui-card">
+    <form action="{{ route('admin.laporan.index') }}" method="GET" class="toolbar">
+        <div class="isian isian-lebar">
+            <label for="mata_kuliah_id" class="form-label">Mata kuliah</label>
+            <select id="mata_kuliah_id" name="mata_kuliah_id" class="form-select">
+                <option value="">Semua mata kuliah</option>
+                @foreach($mataKuliahs as $mk)
+                    <option value="{{ $mk->id }}" @selected(request('mata_kuliah_id') == $mk->id)>{{ $mk->nama_mk }} ({{ $mk->dosen->user->name ?? 'belum ada dosen' }})</option>
+                @endforeach
+            </select>
         </div>
-        <button type="button" onclick="window.print()" class="btn btn-brand d-inline-flex align-items-center gap-2">
-            <i class="bi bi-printer"></i> Cetak Laporan
-        </button>
-    </div>
-
-    <!-- Kartu Ringkasan -->
-    <div class="row g-3 mb-4">
-        <div class="col-6 col-md-3">
-            <div class="panel p-3 shadow-sm">
-                <div class="text-muted small fw-semibold">Total Record</div>
-                <h3 class="fw-bold mb-0 mt-1">{{ $ringkasan['total'] ?? 0 }}</h3>
-            </div>
+        <div class="isian">
+            <label for="tanggal_mulai" class="form-label">Dari tanggal</label>
+            <input type="date" id="tanggal_mulai" name="tanggal_mulai" value="{{ request('tanggal_mulai') }}" class="form-control">
         </div>
-        <div class="col-6 col-md-3">
-            <div class="panel p-3 shadow-sm">
-                <div class="text-success small fw-semibold">Hadir</div>
-                <h3 class="fw-bold text-success mb-0 mt-1">{{ $ringkasan['hadir'] ?? 0 }}</h3>
-            </div>
+        <div class="isian">
+            <label for="tanggal_selesai" class="form-label">Sampai tanggal</label>
+            <input type="date" id="tanggal_selesai" name="tanggal_selesai" value="{{ request('tanggal_selesai') }}" class="form-control">
         </div>
-        <div class="col-6 col-md-3">
-            <div class="panel p-3 shadow-sm">
-                <div class="text-warning small fw-semibold">Izin / Sakit</div>
-                <h3 class="fw-bold text-warning mb-0 mt-1">{{ ($ringkasan['izin'] ?? 0) + ($ringkasan['sakit'] ?? 0) }}</h3>
-            </div>
+        <div class="isian">
+            <label for="status" class="form-label">Status</label>
+            <select id="status" name="status" class="form-select">
+                <option value="">Semua status</option>
+                @foreach($namaStatus as $kunci => $nama)
+                    <option value="{{ $kunci }}" @selected(request('status') === $kunci)>{{ $nama }}</option>
+                @endforeach
+            </select>
         </div>
-        <div class="col-6 col-md-3">
-            <div class="panel p-3 shadow-sm">
-                <div class="text-danger small fw-semibold">Alpha</div>
-                <h3 class="fw-bold text-danger mb-0 mt-1">{{ $ringkasan['alpha'] ?? 0 }}</h3>
-            </div>
+        <div class="tombol">
+            <button type="submit" class="btn-soft">Terapkan</button>
+            @if($menyaring)<a href="{{ route('admin.laporan.index') }}" class="btn-ghost">Hapus saringan</a>@endif
         </div>
-    </div>
+    </form>
 
-    <!-- Panel Filter & Tabel -->
-    <div class="panel p-4 shadow-sm">
-        <form action="{{ route('admin.laporan.index') }}" method="GET" class="row g-2 align-items-end mb-4">
-            <div class="col-md-4">
-                <label class="form-label small fw-semibold">Mata Kuliah</label>
-                <select name="mata_kuliah_id" class="form-select">
-                    <option value="">-- Semua Mata Kuliah --</option>
-                    @foreach($mataKuliahs as $mk)
-                        <option value="{{ $mk->id }}" {{ request('mata_kuliah_id') == $mk->id ? 'selected' : '' }}>
-                            {{ $mk->nama_mk }} ({{ $mk->dosen->user->name ?? '-' }})
-                        </option>
-                    @endforeach
-                </select>
-            </div>
-
-            <div class="col-md-2">
-                <label class="form-label small fw-semibold">Dari Tanggal</label>
-                <input type="date" name="tanggal_mulai" value="{{ request('tanggal_mulai') }}" class="form-control">
-            </div>
-
-            <div class="col-md-2">
-                <label class="form-label small fw-semibold">Sampai Tanggal</label>
-                <input type="date" name="tanggal_selesai" value="{{ request('tanggal_selesai') }}" class="form-control">
-            </div>
-
-            <div class="col-md-2">
-                <label class="form-label small fw-semibold">Status</label>
-                <select name="status" class="form-select">
-                    <option value="">Semua Status</option>
-                    @foreach(['hadir', 'izin', 'sakit', 'alpha'] as $st)
-                        <option value="{{ $st }}" {{ request('status') == $st ? 'selected' : '' }}>
-                            {{ ucfirst($st) }}
-                        </option>
-                    @endforeach
-                </select>
-            </div>
-
-            <div class="col-md-2 d-flex gap-2">
-                <button type="submit" class="btn btn-brand w-100">Filter</button>
-                @if(request()->hasAny(['mata_kuliah_id', 'tanggal_mulai', 'tanggal_selesai', 'status']))
-                    <a href="{{ route('admin.laporan.index') }}" class="btn btn-ghost">Reset</a>
-                @endif
-            </div>
-        </form>
-
+    @if($laporans->isEmpty())
+        @include('partials.form.kosong', $menyaring
+            ? ['ikon' => 'bi-search', 'judul' => 'Tidak ada catatan yang cocok', 'isi' => 'Longgarkan rentang tanggal atau pilih status lain.']
+            : ['ikon' => 'bi-bar-chart', 'judul' => 'Belum ada catatan kehadiran', 'isi' => 'Laporan terisi setelah presensi pertama tercatat.'])
+    @else
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th>Tanggal</th>
-                        <th>NIM</th>
-                        <th>Nama Mahasiswa</th>
-                        <th>Mata Kuliah</th>
-                        <th>Dosen Pengampu</th>
-                        <th>Pertemuan</th>
-                        <th>Status</th>
-                    </tr>
-                </thead>
+            <table class="table table-stack">
+                <thead><tr><th>Tanggal</th><th style="min-width: 150px;">Mahasiswa</th><th>Mata kuliah</th><th>Dosen pengampu</th><th>Pertemuan</th><th>Status</th></tr></thead>
                 <tbody>
-                    @forelse($laporans as $item)
-                    <tr>
-                        <td>{{ $item->sesiAbsensi->tanggal ?? '-' }}</td>
-                        <td>{{ $item->mahasiswa->nim ?? '-' }}</td>
-                        <td class="fw-semibold">{{ $item->mahasiswa->user->name ?? '-' }}</td>
-                        <td>{{ $item->sesiAbsensi->jadwal->mataKuliah->nama_mk ?? '-' }}</td>
-                        <td>{{ $item->sesiAbsensi->jadwal->mataKuliah->dosen->user->name ?? '-' }}</td>
-                        <td>Ke-{{ $item->sesiAbsensi->pertemuan_ke ?? '-' }}</td>
-                        <td>
-                            @php
-                                $badgeColor = match(strtolower($item->status ?? '')) {
-                                    'hadir' => 'bg-success',
-                                    'izin', 'sakit' => 'bg-warning text-dark',
-                                    default => 'bg-danger',
-                                };
-                            @endphp
-                            <span class="badge {{ $badgeColor }}">{{ strtoupper($item->status ?? '-') }}</span>
-                        </td>
-                    </tr>
-                    @empty
-                    <tr>
-                        <td colspan="7" class="text-center py-4 text-muted">Belum ada data kehadiran yang sesuai dengan filter.</td>
-                    </tr>
-                    @endforelse
+                    @foreach($laporans as $item)
+                        <tr>
+                            <td data-label="Tanggal" class="kode">{{ $item->sesiAbsensi ? \Carbon\Carbon::parse($item->sesiAbsensi->tanggal)->translatedFormat('d M Y') : '-' }}</td>
+                            <td data-label="Mahasiswa"><span><strong>{{ $item->mahasiswa->user->name ?? '-' }}</strong> <span class="subnama kode">{{ $item->mahasiswa->nim ?? '' }}</span></span></td>
+                            <td data-label="Mata kuliah">{{ $item->sesiAbsensi->jadwal->mataKuliah->nama_mk ?? '-' }}</td>
+                            <td data-label="Dosen">{{ $item->sesiAbsensi->jadwal->mataKuliah->dosen->user->name ?? '-' }}</td>
+                            <td data-label="Pertemuan">Ke-{{ $item->sesiAbsensi->pertemuan_ke ?? '-' }}</td>
+                            <td data-label="Status"><span class="status-pill s-{{ $item->status }}">{{ $namaStatus[$item->status] ?? $item->status }}</span></td>
+                        </tr>
+                    @endforeach
                 </tbody>
             </table>
         </div>
-
-        @if(method_exists($laporans, 'links'))
-            <div class="mt-3">
-                {{ $laporans->withQueryString()->links() }}
-            </div>
-        @endif
-    </div>
-
-</div>
+        <div class="halaman">{{ $laporans->withQueryString()->links() }}</div>
+    @endif
+</section>
 @endsection

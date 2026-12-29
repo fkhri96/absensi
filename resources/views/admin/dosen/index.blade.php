@@ -1,56 +1,45 @@
 @extends('layouts.app')
 
+@section('title', 'Dosen')
+@section('page_title', 'Dosen')
+@section('page_subtitle', $dosens->total() . (request()->filled('search') ? ' dosen cocok dengan pencarian' : ' dosen terdaftar'))
+@section('page_actions')
+    <a href="{{ route('admin.dosen.create') }}" class="btn-brand"><i class="bi bi-plus-lg" aria-hidden="true"></i> Tambah dosen</a>
+@endsection
+
 @section('content')
-<div class="container">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h3>Manajemen Dosen</h3>
-        <a href="{{ route('admin.dosen.create') }}" class="btn btn-primary">+ Tambah Dosen</a>
-    </div>
+<section class="ui-card">
+    @include('partials.form.cari', ['aksi' => route('admin.dosen.index'), 'contoh' => 'Cari NIDN atau nama dosen'])
 
-    <form action="{{ route('admin.dosen.index') }}" method="GET" class="row g-2 mb-3">
-        <div class="col-md-4">
-            <input type="text" name="search" value="{{ request('search') }}" class="form-control" placeholder="Cari NIDN atau Nama Dosen...">
+    @if($dosens->isEmpty())
+        @if(request()->filled('search'))
+            @include('partials.form.kosong', ['ikon' => 'bi-search', 'judul' => 'Dosen tidak ditemukan', 'isi' => 'Tidak ada NIDN atau nama yang memuat "' . request('search') . '". Periksa ejaannya atau hapus pencarian.'])
+        @else
+            @include('partials.form.kosong', ['ikon' => 'bi-person-workspace', 'judul' => 'Belum ada dosen', 'isi' => 'Tambahkan dosen agar mata kuliah bisa diberi pengampu.', 'tautan' => [route('admin.dosen.create'), 'Tambah dosen pertama']])
+        @endif
+    @else
+        <div class="table-responsive">
+            <table class="table table-stack">
+                <thead><tr><th>Dosen</th><th>NIDN</th><th>Fakultas</th><th>Jabatan</th><th><span class="visually-hidden">Aksi</span></th></tr></thead>
+                <tbody>
+                    @foreach($dosens as $d)
+                        <tr>
+                            <td>
+                                <div class="identitas">
+                                    @include('partials.avatar', ['user' => $d->user, 'ukuran' => 40])
+                                    <div class="avatar-teks"><strong>{{ $d->user->name ?? '-' }}</strong><small>{{ $d->user->email ?? '' }}</small></div>
+                                </div>
+                            </td>
+                            <td data-label="NIDN" class="kode">{{ $d->nidn }}</td>
+                            <td data-label="Fakultas">{{ $d->fakultas->nama_fakultas ?? '-' }}</td>
+                            <td data-label="Jabatan">{{ $d->jabatan_fungsional ?: '-' }}</td>
+                            <td>@include('partials.form.aksi-baris', ['rute' => 'admin.dosen', 'id' => $d->id, 'namaData' => $d->user->name ?? $d->nidn, 'catatan' => 'Akun, mata kuliah yang diampu, jadwal, dan absensinya ikut terhapus.'])</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
         </div>
-        <div class="col-auto">
-            <button type="submit" class="btn btn-secondary">Cari</button>
-        </div>
-    </form>
-
-    <table class="table table-bordered table-striped">
-        <thead>
-            <tr>
-                <th>NIDN</th>
-                <th>Nama & Gelar</th>
-                <th>Email</th>
-                <th>Fakultas</th>
-                <th>Jabatan</th>
-                <th width="18%">Aksi</th>
-            </tr>
-        </thead>
-        <tbody>
-            @forelse($dosens as $dosen)
-            <tr>
-                <td>{{ $dosen->nidn }}</td>
-                <td>{{ $dosen->user->name }}</td>
-                <td>{{ $dosen->user->email }}</td>
-                <td>{{ $dosen->fakultas->nama_fakultas ?? '-' }}</td>
-                <td>{{ $dosen->jabatan_fungsional ?? '-' }}</td>
-                <td>
-                    <a href="{{ route('admin.dosen.edit', $dosen->id) }}" class="btn btn-sm btn-warning">Edit</a>
-                    <form action="{{ route('admin.dosen.destroy', $dosen->id) }}" method="POST" class="d-inline form-hapus">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
-                    </form>
-                </td>
-            </tr>
-            @empty
-            <tr>
-                <td colspan="6" class="text-center">Data dosen belum tersedia.</td>
-            </tr>
-            @endforelse
-        </tbody>
-    </table>
-    {{ $dosens->links() }}
-</div>
+        <div class="halaman">{{ $dosens->links() }}</div>
+    @endif
+</section>
 @endsection

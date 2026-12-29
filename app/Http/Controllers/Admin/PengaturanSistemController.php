@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\PengaturanSistem;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -10,40 +11,9 @@ use Illuminate\Support\Facades\Storage;
 
 class PengaturanSistemController extends Controller
 {
-    private function getSettings(): array
-    {
-        $defaults = [
-            'nama_aplikasi'       => 'Absensi Kampus',
-            'nama_kampus'         => 'Universitas Boyolali',
-            'tahun_akademik'      => '2026/2027',
-            'semester'            => 'Ganjil',
-            'toleransi_terlambat' => 15,
-            'minimal_kehadiran'   => 75,
-            'alamat_kampus'       => '',
-        ];
-
-        $merged = $defaults;
-
-        if (Storage::disk('local')->exists('pengaturan_sistem.json')) {
-            $saved = json_decode(Storage::disk('local')->get('pengaturan_sistem.json'), true);
-            if (is_array($saved)) {
-                $merged = array_merge($merged, $saved);
-            }
-        }
-
-        if (Schema::hasTable('pengaturan_sistems')) {
-            $row = DB::table('pengaturan_sistems')->first();
-            if ($row) {
-                $merged = array_merge($merged, array_filter((array) $row, fn ($v) => !is_null($v)));
-            }
-        }
-
-        return $merged;
-    }
-
     public function index()
     {
-        $setting = (object) $this->getSettings();
+        $setting = (object) PengaturanSistem::ambil();
 
         return view('admin.pengaturan-sistem.index', compact('setting'));
     }

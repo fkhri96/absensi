@@ -1,61 +1,29 @@
-{{--
-    Form login yang dipakai bersama oleh admin, dosen, dan mahasiswa.
-    Variabel: $icon, $title, $subtitle, $action, $emailLabel, $emailPlaceholder, $button
---}}
-<div class="auth-head">
-    <span class="auth-icon" aria-hidden="true"><i class="bi {{ $icon }}"></i></span>
-    <h1 class="auth-title">{{ $title }}</h1>
-    <p class="auth-sub">{{ $subtitle }}</p>
-</div>
+{{-- Form login admin, dosen, dan mahasiswa. Var: $title, $subtitle, $action, $emailPlaceholder --}}
+<h1>{{ $title }}</h1>
+<p class="masuk-sub">{{ $subtitle }}</p>
 
-@if($errors->any())
-    <div class="auth-alert" role="alert">
-        <i class="bi bi-exclamation-circle-fill"></i>
-        <span>{{ $errors->first() }}</span>
-    </div>
+@if(session('success'))
+    <div class="alert-inline is-success" role="status"><i class="bi bi-check-circle" aria-hidden="true"></i><div>{{ session('success') }}</div></div>
+@endif
+@if(session('error') || $errors->any())
+    <div class="alert-inline is-error" role="alert"><i class="bi bi-exclamation-octagon" aria-hidden="true"></i><div>{{ session('error') ?: $errors->first() }}</div></div>
 @endif
 
-<form action="{{ $action }}" method="POST" class="auth-form">
+<form action="{{ $action }}" method="POST" class="form-masuk">
     @csrf
-
-    <div class="field">
-        <label for="email">{{ $emailLabel }}</label>
-        <div class="field-box {{ $errors->has('email') ? 'has-error' : '' }}">
-            <i class="bi bi-envelope lead-ico" aria-hidden="true"></i>
-            <input type="email"
-                   id="email"
-                   name="email"
-                   value="{{ old('email') }}"
-                   placeholder="{{ $emailPlaceholder }}"
-                   autocomplete="username"
-                   inputmode="email"
-                   autofocus
-                   required>
+    <div class="masuk-isian">
+        <label for="email" class="form-label">Email</label>
+        <input type="email" id="email" name="email" value="{{ old('email') }}" class="form-control @error('email') is-invalid @enderror"
+               placeholder="{{ $emailPlaceholder }}" autocomplete="username" autofocus required>
+    </div>
+    <div class="masuk-isian">
+        <label for="password" class="form-label">Kata sandi</label>
+        <div class="sandi">
+            <input type="password" id="password" name="password" class="form-control @error('password') is-invalid @enderror" autocomplete="current-password" required>
+            <button type="button" class="icon-action" data-toggle-password="password" aria-label="Tampilkan kata sandi"><i class="bi bi-eye" aria-hidden="true"></i></button>
         </div>
     </div>
-
-    <div class="field">
-        <label for="password">Password</label>
-        <div class="field-box {{ $errors->has('password') ? 'has-error' : '' }}">
-            <i class="bi bi-lock lead-ico" aria-hidden="true"></i>
-            <input type="password"
-                   id="password"
-                   name="password"
-                   placeholder="Masukkan password"
-                   autocomplete="current-password"
-                   required>
-            <button type="button" class="toggle-pass" data-toggle-password="password" aria-label="Tampilkan password">
-                <i class="bi bi-eye"></i>
-            </button>
-        </div>
-    </div>
-
-    <button type="submit" class="btn-auth">
-        <span class="spinner-border spinner-border-sm spin" aria-hidden="true"></span>
-        <span>{{ $button }}</span>
-    </button>
+    <button type="submit" class="btn-brand">Masuk</button>
 </form>
 
-<a href="{{ route('login') }}" class="auth-back">
-    <i class="bi bi-arrow-left"></i> Kembali ke pilihan login
-</a>
+<p class="masuk-bantu">Lupa kata sandi? Hubungi bagian akademik kampus. <a class="link-strong" href="{{ route('home') }}">Kembali ke halaman utama</a></p>

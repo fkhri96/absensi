@@ -1,59 +1,30 @@
 @extends('layouts.app')
 
-@section('title', 'Mata Kuliah Saya | Absensi Kampus')
-@section('page_title', 'Daftar Mata Kuliah Saya')
+@section('title', 'Mata Kuliah')
+@section('page_title', 'Mata kuliah')
+@section('page_subtitle', $mataKuliahs->count() . ' mata kuliah, ' . $mataKuliahs->sum('sks') . ' SKS')
 @section('role', 'mahasiswa')
 
 @section('content')
-<div class="container-fluid px-0">
-
-    <div class="panel p-4 shadow-sm">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <div>
-                <h5 class="fw-bold mb-1">Mata Kuliah Semester Ini</h5>
-                <p class="text-muted small mb-0">Daftar mata kuliah yang diikuti beserta informasi dosen pengampu dan SKS.</p>
-            </div>
-            <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 rounded-pill">
-                {{ isset($mataKuliahs) ? $mataKuliahs->count() : 0 }} Mata Kuliah
-            </span>
-        </div>
-
+<section class="ui-card" aria-label="Daftar mata kuliah">
+    @if($mataKuliahs->isEmpty())
+        @include('partials.form.kosong', ['ikon' => 'bi-journal-bookmark', 'judul' => 'Belum ada mata kuliah', 'isi' => 'Mata kuliah muncul setelah admin kampus menambahkannya ke program studimu.'])
+    @else
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th>No</th>
-                        <th>Kode MK</th>
-                        <th>Nama Mata Kuliah</th>
-                        <th>SKS</th>
-                        <th>Program Studi</th>
-                        <th>Dosen Pengampu</th>
-                    </tr>
-                </thead>
+            <table class="table table-stack">
+                <thead><tr><th>Mata kuliah</th><th>Dosen</th><th>Semester</th><th class="angka">SKS</th></tr></thead>
                 <tbody>
-                    @forelse($mataKuliahs ?? [] as $index => $mk)
+                    @foreach($mataKuliahs as $mk)
                         <tr>
-                            <td>{{ $index + 1 }}</td>
-                            <td class="fw-semibold">{{ $mk->kode_mk ?? '-' }}</td>
-                            <td>{{ $mk->nama_mk ?? '-' }}</td>
-                            <td>
-                                <span class="badge bg-secondary bg-opacity-10 text-dark px-2">{{ $mk->sks ?? 3 }} SKS</span>
-                            </td>
-                            <td>{{ $mk->prodi->nama_prodi ?? '-' }}</td>
-                            <td>{{ $mk->dosen->user->name ?? 'Belum ditentukan' }}</td>
+                            <td><strong>{{ $mk->nama_mk }}</strong> <span class="subnama kode">{{ $mk->kode_mk }}</span></td>
+                            <td data-label="Dosen">{{ $mk->dosen?->user?->name ?? 'Belum ditentukan' }}</td>
+                            <td data-label="Semester">{{ $mk->semester ?? '-' }}</td>
+                            <td data-label="SKS" class="angka">{{ $mk->sks ?? '-' }}</td>
                         </tr>
-                    @empty
-                        <tr>
-                            <td colspan="6" class="text-center py-4 text-muted">
-                                <i class="bi bi-book fs-3 d-block mb-2"></i>
-                                Belum ada mata kuliah yang tersedia untuk program studi Anda.
-                            </td>
-                        </tr>
-                    @endforelse
+                    @endforeach
                 </tbody>
             </table>
         </div>
-    </div>
-
-</div>
+    @endif
+</section>
 @endsection

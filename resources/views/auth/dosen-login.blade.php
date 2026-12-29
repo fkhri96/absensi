@@ -1,18 +1,19 @@
 @extends('layouts.auth')
 
-@section('title', 'Login Dosen - Absensi Kampus')
-@section('accent', 'teal')
+@section('title', 'Login dosen')
 @section('brand_title', 'Buka sesi, mahasiswa tinggal memindai.')
-@section('brand_lead', 'Buat QR Code untuk kelas Anda, lalu pantau siapa yang sudah hadir secara langsung.')
+@section('brand_lead', 'Tampilkan QR untuk kelasmu, lalu lihat siapa saja yang sudah hadir.')
+@section('langkah')
+    <li>Pilih kelas dan pertemuan</li>
+    <li>Tampilkan QR di layar kelas</li>
+    <li>Tutup sesi, rekapnya sudah tersusun</li>
+@endsection
 
 @section('content')
     @include('partials.login-form', [
-        'icon'             => 'bi-person-workspace',
-        'title'            => 'Login Dosen',
-        'subtitle'         => 'Masuk ke portal pengajaran dosen',
+        'title'            => 'Masuk sebagai dosen',
+        'subtitle'         => 'Pakai akun dosen dari kampus.',
         'action'           => route('dosen.login.process'),
-        'emailLabel'       => 'Email Dosen',
         'emailPlaceholder' => 'dosen@kampus.ac.id',
-        'button'           => 'Masuk sebagai Dosen',
     ])
 @endsection

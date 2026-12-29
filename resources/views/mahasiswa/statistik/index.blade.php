@@ -1,85 +1,91 @@
 @extends('layouts.app')
 
-@section('title', 'Statistik Kehadiran | Absensi Kampus')
-@section('page_title', 'Statistik Kehadiran Mahasiswa')
+@section('title', 'Statistik Kehadiran')
+@section('page_title', 'Statistik kehadiran')
+@section('page_subtitle', 'Dihitung dari semua sesi yang sudah ditutup di mata kuliah yang kamu ikuti.')
 @section('role', 'mahasiswa')
 
+@push('styles')
+    @include('partials.dash.gaya')
+<style>
+    /* Satu batang untuk seluruh sesi, dibagi menurut status */
+    .komposisi { display: flex; gap: 2px; height: 20px; margin-bottom: 22px; border-radius: 6px; overflow: hidden; }
+    .komposisi span { min-width: 3px; }
+    .komposisi-legenda { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 18px 24px; margin: 0; }
+    .komposisi-legenda dt { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); font-size: .86rem; font-weight: 500; }
+    .komposisi-legenda i { flex: none; width: 12px; height: 12px; border-radius: 4px; }
+    .komposisi-legenda dd { margin: 4px 0 0; color: var(--text); font-size: 1.6rem; font-weight: 700; line-height: 1.1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+    .batas-kurang { display: block; margin-top: 4px; color: var(--st-alpha); font-size: .8rem; font-weight: 600; }
+    .statistik .meter { height: 10px; border-radius: 5px; background: var(--grafik-alas); }
+    .statistik .meter > span { border-radius: 0 4px 4px 0; background: var(--bar-fill); }
+    .statistik .is-kurang .meter > span { background: var(--grafik-alpha); }
+</style>
+@endpush
+
 @section('content')
-<div class="container-fluid px-0">
-
-    <div class="row g-4 mb-4">
-        <!-- Hadir -->
-        <div class="col-md-3">
-            <div class="panel p-4 shadow-sm d-flex align-items-center gap-3">
-                <div class="bg-success bg-opacity-10 text-success p-3 rounded-4 fs-4">
-                    <i class="bi bi-check-circle-fill"></i>
-                </div>
-                <div>
-                    <small class="text-muted d-block">Hadir</small>
-                    <h4 class="fw-bold mb-0 text-dark">{{ $hadir ?? 0 }} Sesi</h4>
-                </div>
+@php
+    $angka  = fn ($n) => rtrim(rtrim(number_format($n, 1, ',', ''), '0'), ',');
+    $status = [
+        'hadir'  => ['Hadir', 'var(--grafik-hadir)'],
+        'izin'   => ['Izin', 'var(--grafik-izin)'],
+        'sakit'  => ['Sakit', 'var(--grafik-sakit)'],
+        'alpha'  => ['Alpa', 'var(--grafik-alpha)'],
+        'kosong' => ['Tidak tercatat', 'var(--muted)'],
+    ];
+@endphp
+@if($total->sesi === 0)
+    <section class="ui-card">
+        @include('partials.form.kosong', ['ikon' => 'bi-pie-chart', 'judul' => 'Belum ada statistik', 'isi' => 'Angkanya terisi setelah kehadiran pertamamu tercatat.', 'tautan' => [route('mahasiswa.absensi.index'), 'Buka halaman scan']])
+    </section>
+@else
+    @php $selisih = round($total->persen - $batas, 1); @endphp
+    <section class="ui-card" aria-label="Kehadiran keseluruhan">
+        <div class="sorot">
+            <div class="sorot-angka">
+                <b>{{ $angka($total->persen) }}%</b>
+                <span>hadir {{ $total->hadir }} dari {{ $total->sesi }} sesi di semua mata kuliah</span>
             </div>
+            <span class="status-pill {{ $selisih >= 0 ? 's-hadir' : 's-alpha' }}">{{ $angka(abs($selisih)) }} poin di {{ $selisih >= 0 ? 'atas' : 'bawah' }} batas ujian {{ $batas }}%</span>
         </div>
-
-        <!-- Izin -->
-        <div class="col-md-3">
-            <div class="panel p-4 shadow-sm d-flex align-items-center gap-3">
-                <div class="bg-primary bg-opacity-10 text-primary p-3 rounded-4 fs-4">
-                    <i class="bi bi-info-circle-fill"></i>
-                </div>
-                <div>
-                    <small class="text-muted d-block">Izin</small>
-                    <h4 class="fw-bold mb-0 text-dark">{{ $izin ?? 0 }} Sesi</h4>
-                </div>
-            </div>
+        <div class="komposisi" aria-hidden="true">
+            @foreach($status as $kunci => [$nama, $warna])
+                @if($total->$kunci > 0)<span style="flex: {{ $total->$kunci }} 0 0; background: {{ $warna }}"></span>@endif
+            @endforeach
         </div>
+        <dl class="komposisi-legenda">
+            @foreach($status as $kunci => [$nama, $warna])
+                <div><dt><i style="background: {{ $warna }}" aria-hidden="true"></i>{{ $nama }}</dt><dd>{{ $total->$kunci }}</dd></div>
+            @endforeach
+        </dl>
+    </section>
 
-        <!-- Sakit -->
-        <div class="col-md-3">
-            <div class="panel p-4 shadow-sm d-flex align-items-center gap-3">
-                <div class="bg-warning bg-opacity-10 text-warning p-3 rounded-4 fs-4">
-                    <i class="bi bi-bandaid-fill"></i>
-                </div>
-                <div>
-                    <small class="text-muted d-block">Sakit</small>
-                    <h4 class="fw-bold mb-0 text-dark">{{ $sakit ?? 0 }} Sesi</h4>
-                </div>
+    <section class="ui-card statistik" aria-labelledby="judul-per-mk">
+        <div class="section-bar">
+            <div>
+                <h2 id="judul-per-mk">Per mata kuliah</h2>
+                <p>Yang terendah tampil lebih dulu</p>
             </div>
+            <a class="link-subtle" href="{{ route('mahasiswa.riwayat.index') }}">Buka riwayat</a>
         </div>
-
-        <!-- Alpa -->
-        <div class="col-md-3">
-            <div class="panel p-4 shadow-sm d-flex align-items-center gap-3">
-                <div class="bg-danger bg-opacity-10 text-danger p-3 rounded-4 fs-4">
-                    <i class="bi bi-x-circle-fill"></i>
-                </div>
-                <div>
-                    <small class="text-muted d-block">Alpa / Tanpa Keterangan</small>
-                    <h4 class="fw-bold mb-0 text-dark">{{ $alpa ?? 0 }} Sesi</h4>
-                </div>
-            </div>
+        <div class="table-responsive">
+            <table class="table table-stack">
+                <thead><tr><th>Mata kuliah</th><th>Kehadiran</th><th class="angka">Hadir</th><th class="angka">Izin</th><th class="angka">Sakit</th><th class="angka">Alpa</th><th class="angka">Tidak tercatat</th></tr></thead>
+                <tbody>
+                    @foreach($perMataKuliah as $mk)
+                        @php $kurang = $mk->persen < $batas; @endphp
+                        <tr class="{{ $kurang ? 'is-kurang' : '' }}">
+                            <td><strong>{{ $mk->nama }}</strong> <span class="subnama kode">{{ $mk->kode }}</span>@if($kurang)<span class="batas-kurang">Di bawah batas {{ $batas }}%</span>@endif</td>
+                            <td data-label="Kehadiran"><div class="kelas-ukur"><span class="meter" aria-hidden="true"><span style="--val: {{ $mk->persen }}"></span></span><b>{{ $angka($mk->persen) }}%</b></div></td>
+                            <td data-label="Hadir" class="angka">{{ $mk->hadir }} dari {{ $mk->sesi }}</td>
+                            <td data-label="Izin" class="angka">{{ $mk->izin }}</td>
+                            <td data-label="Sakit" class="angka">{{ $mk->sakit }}</td>
+                            <td data-label="Alpa" class="angka">{{ $mk->alpha }}</td>
+                            <td data-label="Tidak tercatat" class="angka">{{ $mk->kosong }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
         </div>
-    </div>
-
-    <div class="panel p-4 shadow-sm">
-        <h5 class="fw-bold mb-2">Ringkasan Grafik Kehadiran</h5>
-        <p class="text-muted small mb-4">Akumulasi rekam jejak kehadiran Anda selama mengikuti kegiatan perkuliahan.</p>
-
-        @php
-            $total = ($hadir ?? 0) + ($izin ?? 0) + ($sakit ?? 0) + ($alpa ?? 0);
-            $persenHadir = $total > 0 ? round((($hadir ?? 0) / $total) * 100, 1) : 0;
-        @endphp
-
-        <div class="mb-3">
-            <div class="d-flex justify-content-between mb-1 small fw-semibold">
-                <span>Persentase Kehadiran Efektif (Hadir)</span>
-                <span>{{ $persenHadir }}%</span>
-            </div>
-            <div class="progress" style="height: 12px; border-radius: 99px;">
-                <div class="progress-bar bg-success" role="progressbar" style="width: {{ $persenHadir }}%;" aria-valuenow="{{ $persenHadir }}" aria-valuemin="0" aria-valuemax="100"></div>
-            </div>
-        </div>
-    </div>
-
-</div>
+    </section>
+@endif
 @endsection
