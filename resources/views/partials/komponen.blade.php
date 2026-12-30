@@ -1,6 +1,6 @@
 {{--
     Komponen bersama untuk semua halaman setelah login.
-    Warna selalu diambil dari partials/tokens, jangan tulis hex baru di sini.
+    Warnanya diambil dari partials/tokens.
 --}}
 <style>
     /* ---------- Selaraskan variabel Bootstrap dengan token ---------- */
